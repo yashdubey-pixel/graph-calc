@@ -1,13 +1,3 @@
-# Interactive Graphing Studio
-
-A unified **Cartesian**, **Polar**, and **Complex (Argand)** plotting engine featuring symbolic calculus analysis, natural-language geometric constructions, and real-time Web Audio sonification.
-
-[![Interactive README](https://img.shields.io/badge/Live-Interactive%20README-58a6ff?style=for-the-badge)](https://<your-username>.github.io/<your-repo>/docs/)
-
-> **Tip:** Replace the link above with your GitHub Pages URL to showcase the interactive HTML README alongside this page.
-
----
-
 ## Flagship Features
 
 ### 1. Function Analysis Option
@@ -72,11 +62,3 @@ Switch seamlessly between coordinate systems with independent formula sets per m
 | Circle Through 3 Points | `circle through A, B, C` |
 | Perpendicular Bisector & Angle | `perpendicular bisector A B ; angle A B C` |
 | Polynomial Curve Fit (up to 8 pts) | `fit polynomial A B C D` |
-
----
-
-## Hosting the Interactive HTML README on GitHub Pages
-1. Place the interactive HTML file at `docs/index.html` (or `readme.html` in the root folder).
-2. In your GitHub repository, go to **Settings → Pages**.
-3. Select your branch (`main`) and folder (`/docs` or `/`), then click **Save**.
-4. Update the badge URL at the top of this `README.md` with your live GitHub Pages link.
