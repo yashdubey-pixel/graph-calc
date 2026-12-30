@@ -1,0 +1,1355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Graphing calculator</title>
+<meta name="claude:search" content="A graphing calculator for plotting a function of x on a Cartesian plane. Type or tap an equation or inequality in x and y using a scientific keypad, drag to move, zoom in or out, point at the curve to read coordinates, and find and shade definite integrals over a range of x or y. It also has polar coordinates and an Argand plane for complex numbers. It has a clean, minimal layout.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--paper:#fff;--soft:#eceef2;--ink:#1d2330;--grid:#e9ebf0;--curve:#4f5bd5;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14161c;--paper:#1c1f27;--soft:#272b35;--ink:#e8eaf0;--grid:#2a2e39;--curve:#8f9bff;--on:#14161c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14161c;--paper:#1c1f27;--soft:#272b35;--ink:#e8eaf0;--grid:#2a2e39;--curve:#8f9bff;--on:#14161c}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px "DM Sans",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,26%,360px);grid-template-rows:minmax(min-content,1fr);gap:16px;padding:16px}
+#view{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:520px}
+#pad{display:flex;flex-direction:column;gap:6px;background:var(--paper);padding:12px;border-radius:16px}
+.bar{display:flex;gap:8px;align-items:center}
+input,select,button{font:inherit;color:var(--ink);border:1px solid transparent;border-radius:10px}
+input:not([type=range]){flex:1;min-width:0;font-size:1.1rem;padding:10px 14px;background:var(--paper)}
+select{background:var(--paper);padding:6px}
+input[type=range]{accent-color:var(--curve)}
+button{padding:8px 14px;background:var(--paper);cursor:pointer;transition:background .15s,filter .15s}
+button:hover{filter:brightness(.95)}
+:focus-visible{outline:2px solid var(--curve);outline-offset:1px}
+#play,#pad button.go,#pad button[aria-pressed="true"]{background:var(--curve);color:var(--on)}
+#pad button{background:var(--soft);padding:4px;min-height:40px;font-size:1rem}
+#pad button.num{background:transparent;border-color:var(--soft);font-weight:500;font-size:1.15rem}
+#pad button.go,#pad button[aria-pressed="true"]{background:var(--curve)}
+#menus,#sub,#keys{display:grid;gap:6px}#menus{grid-template-columns:repeat(3,1fr)}
+#menus button{font-size:.85rem!important}
+#sub{grid-template-columns:repeat(6,1fr)}#sub:empty{display:none}
+#keys{grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(40px,1fr);flex:1}
+#now:empty{display:none}#now{font-variant-numeric:tabular-nums}
+#msg{min-height:1.3em;font-size:.85rem;opacity:.65}
+canvas{flex:1 1 0;height:0;min-height:200px;width:100%;background:var(--paper);border-radius:16px;touch-action:none;cursor:crosshair}
+@media(max-width:760px){body{display:flex;flex-direction:column;height:auto;gap:12px;padding:10px}#view{min-height:0}canvas{flex:none;height:55vh}}
+[hidden]{display:none!important}
+#undo:disabled,#redo:disabled{opacity:.4;cursor:default}
+#app-logo{margin-left:4px;font-family:Helvetica,Arial,sans-serif;font-weight:900;font-size:1.25rem;letter-spacing:.02em;color:#225ea8;white-space:nowrap;-webkit-text-stroke:.35px #225ea8}
+#menu br{display:none}#menu:not([hidden]){display:flex;flex-direction:column;gap:6px}
+#menu button{text-align:left;background:color-mix(in srgb,var(--curve) 11%,var(--paper));color:var(--ink)}
+#menu button[aria-pressed="true"]{background:color-mix(in srgb,var(--curve) 26%,var(--paper))!important;color:var(--ink)!important;border-color:var(--curve)}
+#menu #msave,#menu #mprof{background:linear-gradient(160deg,color-mix(in srgb,var(--curve) 78%,#fff),var(--curve));color:var(--on);font-weight:500;box-shadow:0 2px 8px color-mix(in srgb,var(--curve) 45%,transparent)}
+#apage dl{display:flex;flex-direction:column;gap:10px}
+#apage .item{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;padding:12px 14px;border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--curve) 24%,transparent);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--curve) 17%,var(--paper)),color-mix(in srgb,var(--curve) 5%,var(--paper)) 48%,color-mix(in srgb,var(--curve) 11%,var(--paper)));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),0 4px 12px #00000014}
+#apage .item dd{margin:0}#apage .item dt{font-weight:500;opacity:.8}
+@media(max-width:520px){#apage .item{grid-template-columns:1fr;gap:4px}}
+#cmdbox{display:flex;flex:1;gap:6px;min-width:220px}#cmdbox input{width:100%;font-size:.95rem!important;padding:8px 12px!important}
+#cmdout{white-space:pre-line;overflow-wrap:anywhere;max-height:90px;overflow:auto}
+.field{flex:1;min-width:0;display:flex;position:relative}
+.pretty{display:none;position:absolute;inset:0;padding:0 14px;border:1px solid transparent;font-size:1.1rem;line-height:2.4;white-space:pre;overflow:hidden;pointer-events:none}
+.pretty sup{font-size:.7em;line-height:0}
+.field.fmt input:not(:focus){color:transparent!important}.field.fmt input:not(:focus)+.pretty{display:block}
+.page input.pt{width:min(100%,300px);border:1px solid var(--grid);text-align:left}.page .saved input.pt{width:180px}
+.saved{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--soft)}.saved small{width:100%;order:1;overflow-wrap:anywhere}
+:root[data-palette="ocean"]{--bg:#e6f3f7;--paper:#f8fdff;--soft:#d3e9f0;--ink:#0b3142;--grid:#dcecf2;--curve:#0b7285}
+:root[data-palette="forest"]{--bg:#eaf2e8;--paper:#fbfefa;--soft:#dbe8d8;--ink:#1c3322;--grid:#e2ecdf;--curve:#2b7a3d}
+:root[data-palette="rose"]{--bg:#fbeef1;--paper:#fffafb;--soft:#f5dde3;--ink:#431c2a;--grid:#f4e3e7;--curve:#b83262}
+:root[data-contrast="high-light"]{--bg:#fff;--paper:#fff;--soft:#e0e0e0;--ink:#000;--grid:#a8a8a8;--curve:#1a237e;--on:#fff}
+:root[data-contrast="high-dark"]{--bg:#000;--paper:#000;--soft:#262626;--ink:#fff;--grid:#666;--curve:#ffe066;--on:#000}
+.page{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:calc(16px + env(safe-area-inset-top,0px)) 16px 24px}
+.page>div{max-width:760px;margin:auto}.page section{background:var(--paper);border-radius:16px;padding:16px;margin-top:14px}
+.page h2{margin:0 0 12px;font-size:1.15rem;border-left:5px solid;padding-left:10px;overflow-wrap:anywhere}
+.page dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;margin:0}.page dt{opacity:.65}.page dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:520px){.page dl{grid-template-columns:1fr;gap:2px}.page dd{margin-bottom:10px}}
+#mwrap{position:relative}#menu{position:absolute;top:110%;left:0;z-index:5;background:var(--paper);padding:6px;border-radius:12px;box-shadow:0 6px 24px #0003;white-space:nowrap}
+#menu button[aria-pressed="true"]{background:color-mix(in srgb,var(--curve) 26%,var(--paper))!important;color:var(--ink)!important;border-color:var(--curve)}
+#rows{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dot{width:22px;height:22px;padding:0!important;border-radius:50%!important;border:2px solid var(--paper)!important;box-shadow:0 0 0 1px var(--soft);flex:none}
+.pal{display:flex;gap:8px;width:100%;padding:2px 0}
+#pad button.wide{grid-column:span 4}
+#rows{max-height:35vh;overflow:auto}#pad .row input:not([type=range]){background:var(--soft)}
+#pad button.dot{min-height:0}
+input.pt{flex:none!important;width:90px;font-size:1rem!important;padding:6px 10px!important}
+#sliders{display:flex;flex-direction:column;gap:4px;max-height:22vh;overflow:auto}#sliders:empty{display:none}
+.sl{display:flex;gap:8px;align-items:center}.sl b{width:1.2em;font-weight:500}.sl input[type=range]{flex:1;min-width:0}
+#pad .sl input[type=number]{flex:none;width:76px;font-size:.95rem;padding:4px 8px;background:var(--soft)}
+</style>
+</head>
+<body>
+<div id="view">
+<div class="bar"><div id="mwrap"><button id="mbtn" aria-label="Menu" aria-expanded="false">☰</button>
+<div id="menu" hidden><button id="mfq" aria-pressed="false">Frequency formula</button><br><button id="mcart" aria-pressed="true">Cartesian coordinates</button><br><button id="mpol" aria-pressed="false">Polar coordinates</button><br><button id="mcx" aria-pressed="false">Argand plane (complex numbers)</button><br><button id="mtan" aria-pressed="false">Tangent properties</button><br><button id="mint" aria-pressed="false">Definite integral</button><br><button id="man">Function analysis</button><br><button id="msave">Save the graph</button><br><button id="mprof">Your profile</button></div></div>
+<span id="app-logo">Graph Calc</span>
+<span id="cmdbox" hidden><input id="cmd" placeholder="Instructions for marked points" aria-label="Instructions for marked points" autocomplete="off"><button id="cmdgo">Draw</button></span><span id="gap" style="flex:1"></span>
+<button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="home">Reset view</button><button id="clr" hidden>Clear points</button></div>
+<div class="bar" style="flex-wrap:wrap"><label><input type="checkbox" id="keyon"> Highlight key points</label>
+<small id="legend" hidden><b style="color:#7b8190">●</b> axis <b style="color:#e5484d">●</b> max <b style="color:#2f9e64">●</b> min <b style="color:#f08c00">●</b> inflection</small>
+<span style="flex:1"></span><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button></div>
+<div id="cmdout" role="status" hidden></div>
+<div class="bar" id="soundbar" style="flex-wrap:wrap"><button id="play">▶ Animate</button>
+<label>Sweep <select id="dur"><option value="20">20 s</option><option value="60">60 s</option><option value="200" selected>200 s</option><option value="1000">1000 s</option></select></label>
+<label id="tbox" hidden>θ from 0 to <select id="tmax"><option value="2">2π</option><option value="4">4π</option><option value="12">12π</option></select></label>
+<label>Volume <input id="vol" type="range" min="0" max="100" value="30" style="vertical-align:middle;width:120px"></label></div>
+
+<div class="bar" id="tanbar" hidden style="flex-wrap:wrap"><button id="tplay">▶ Sweep tangent</button>
+<label><span id="tvl">x</span> = <input id="tx" class="pt" inputmode="text" value="1" autocomplete="off"></label>
+<label id="tybox">y = <input id="ty" class="pt" placeholder="auto" autocomplete="off"></label></div>
+<div class="bar" id="intbar" hidden style="flex-wrap:wrap"><label>Range of <select id="ivar"><option value="x">x</option><option value="y">y</option></select></label>
+<label>from <input id="ia" class="pt" value="-2" autocomplete="off"></label>
+<label>to <input id="ib" class="pt" value="2" autocomplete="off"></label>
+<label id="isbox" hidden>Branch <select id="iside"></select></label>
+<output id="ires" style="width:100%;font-weight:500;font-variant-numeric:tabular-nums"></output></div>
+<div id="now" aria-live="off"></div>
+<div id="msg" role="status"></div>
+<div class="bar" id="fqbar" hidden><label for="fq">f =</label><input id="fq" placeholder="function of y, e.g. 200 + 50abs(y)" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+<canvas id="c" aria-label="Graph"></canvas>
+</div>
+<div id="pad"><div id="rows"></div><button id="add">+ Add function</button><div id="sliders"></div><div id="menus"></div><div id="sub"></div><div id="keys"></div></div>
+<div id="ppage" class="page" hidden><div><button id="pback">← Back to graph</button>
+<section><h2>Your profile</h2><dl><dt><label for="pname">Your name</label></dt><dd><input id="pname" class="pt" maxlength="60"></dd>
+<dt>User ID</dt><dd id="puid"></dd>
+<dt><label for="ptheme">Color theme</label></dt><dd><select id="ptheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="rose">Rose</option></select></dd>
+<dt><label for="pcontrast">Contrast</label></dt><dd><select id="pcontrast"><option value="normal">Normal</option><option value="high">High</option></select></dd></dl>
+<p id="pnote" hidden>This browser is blocking storage, so your profile will be lost when you close the page.</p></section>
+<section><h2>Saved graphs</h2><div id="glist"></div></section>
+<section><h2>Open a shared graph</h2><input id="pcode" class="pt" aria-label="Paste a share code" placeholder="Paste a share code"> <button id="pload">Open</button> <span id="perr" role="status"></span></section></div></div>
+<div id="apage" class="page" hidden><div><button id="aback">← Back to graph</button><div id="alist"></div></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+let polar=false,argand=false,hy=0;
+const M=Math,FN={abs:M.abs,sqrt:M.sqrt,cbrt:M.cbrt,ln:M.log,exp:M.exp,floor:M.floor,ceil:M.ceil,round:M.round,sign:M.sign,
+log:(a,b=10)=>M.log(a)/M.log(b),root:(a,n)=>a<0&&M.abs(n%2)===1?-M.pow(-a,1/n):M.pow(a,1/n)};
+for(const n of ['sin','cos','tan'])for(const h of ['','h']){FN[n+h]=M[n+h];FN['a'+n+h]=M['a'+n+h]}
+for(const [n,b] of [['sec','cos'],['csc','sin'],['cot','tan']])for(const h of ['','h']){FN[n+h]=x=>1/M[b+h](x);FN['a'+n+h]=x=>M['a'+b+h](1/x)}
+FN.acot=x=>M.PI/2-M.atan(x);
+const NAMES=Object.keys(FN).sort((a,b)=>b.length-a.length);
+const TOK=RegExp('\\d*\\.?\\d+|'+NAMES.join('|')+'|theta|pi|<=|>=|.','g');
+// letters used as constants get a slider each
+const P={};let found=new Set();
+const constant=k=>{found.add(k);P[k]??={v:1,min:-10,max:10};return P[k]};
+// ---- restrictions written after a formula, such as y = x^2 (-9<x<0) or {y≥0} ----
+function limits(src){
+  let body=src.trim();const list=[];
+  while(/[)}\]]$/.test(body)){
+    let d=0,i=body.length-1;for(;i>=0;i--){if(/[)}\]]/.test(body[i]))d++;else if(/[({\[]/.test(body[i])&&!--d)break}
+    const inner=body.slice(i+1,-1).replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[−–]/g,'-');
+    if(i<0||!/[<>]/.test(inner))break; // an ordinary bracket, not a restriction
+    list.push(inner);body=body.slice(0,i).replace(/[\s,]+$/,'');
+  }
+  const tests=[];
+  for(const text of list){
+    const part=text.split(/(<=|>=|<|>)/).map(p=>p.trim().toLowerCase()),name=p=>polar?(p==='θ'||p==='theta'?'x':p==='r'?'y':''):p==='x'||p==='y'?p:'';
+    const at=part.findIndex((p,i)=>!(i%2)&&name(p));
+    if(at<0||part.length>5)throw Error('Write a restriction like '+(polar?'(0<θ<π)':'(-9<x<0)'));
+    for(let i=1;i<part.length;i+=2){
+      const left=i-1===at;if(!left&&i+1!==at)throw Error('Each limit must compare with the variable');
+      const bound=compile(part[left?i+1:i-1]);if(!bound.ex)throw Error('A limit must be a number');
+      const less=part[i][0]==='<';
+      tests.push({v:name(part[at]),upper:left?less:!less,closed:part[i].length>1,bound:()=>bound.ex(NaN,NaN)});
+    }
+  }
+  const pass=(v,n)=>tests.every(t=>t.v!==v||(t.upper?t.closed?n<=t.bound():n<t.bound():t.closed?n>=t.bound():n>t.bound()));
+  return{body,tests,pass};
+}
+function compile(src,free){
+  const {body,tests,pass}=limits(src),q=compileFormula(body,free);
+  if(!tests.length)return q;
+  if(q.ex)return{raw:q.ex,tests,pass,ex:(x,y)=>{if(!pass('x',x))return NaN;const v=q.ex(x,y);return pass('y',v)?v:NaN}};
+  return{op:q.op,tests,pass,F:(x,y)=>pass('x',x)&&pass('y',y)?q.F(x,y):NaN};
+}
+// end points of a restricted curve: filled for ≤ and ≥, hollow for < and >
+function drawEnds(q,color){
+  for(const t of q.tests){if(t.v!=='x')continue;const a=t.bound(),v=q.raw(a),near=a+(t.upper?-1e-9:1e-9);
+    if(!isFinite(v)||!isFinite(q.ex(near))||(ax0!==null&&q===f&&a>ax0))continue;
+    g.beginPath();g.arc(...spot(a,v),4.5,0,7);
+    g.fillStyle=isFinite(q.ex(a))?color:getComputedStyle(document.documentElement).getPropertyValue('--paper');
+    g.fill();g.strokeStyle=color;g.lineWidth=2;g.stroke()}
+}
+function compileFormula(src,free){
+  const spaced=src.toLowerCase().replace(/π/g,'pi').replace(/[−–]/g,'-').replace(/×/g,'*').replace(/÷/g,'/').replace(/≤/g,'<=').replace(/≥/g,'>=');
+  const t=(spaced.match(TOK)||[]).filter(k=>k.trim()),s=t.join('');
+  let i=0,usesY=false;
+  const eat=c=>{if(t[i]!==c)throw Error('Expected “'+c+'”');i++};
+  const sum=()=>{let a=term();while(t[i]==='+'||t[i]==='-'){const o=t[i++],l=a,r=term();a=o==='+'?(x,y)=>l(x,y)+r(x,y):(x,y)=>l(x,y)-r(x,y)}return a};
+  const term=()=>{let a=unary();for(;;){const k=t[i];let l=a,r;
+    if(k==='*'||k==='/'){i++;r=unary()}else if(k&&/^([\d.a-z(])/.test(k)){r=power()}else return a;
+    a=k==='/'?(x,y)=>l(x,y)/r(x,y):(x,y)=>l(x,y)*r(x,y)}};
+  const unary=()=>{if(t[i]==='-'){i++;const a=unary();return(x,y)=>-a(x,y)}if(t[i]==='+'){i++;return unary()}return power()};
+  const power=()=>{const a=atom();if(t[i]==='^'){i++;const b=unary();return(x,y)=>M.pow(a(x,y),b(x,y))}return a};
+  const atom=()=>{const k=t[i++];
+    if(k===undefined)throw Error('The formula ends too soon');
+    if(/^\.?\d/.test(k)){const n=+k;return()=>n}
+    if(polar?k==='θ'||k==='theta':k==='x')return x=>x;
+    if(k===(polar?'r':'y')){usesY=true;return(x,y)=>y}
+    if(k==='pi')return()=>M.PI;
+    if(k==='e')return()=>M.E;
+    if(k==='('){const a=sum();eat(')');return a}
+    if(Object.hasOwn(FN,k)){eat('(');const a=[sum()];while(t[i]===','){i++;a.push(sum())}eat(')');return(x,y)=>FN[k](...a.map(q=>q(x,y)))}
+    if(!free&&/^[a-df-hj-np-qs-w]$|^[ir]$/.test(k)&&!(polar&&k==='r')){const c=constant(k);return()=>c.v}
+    throw Error('“'+k+'” isn’t recognized')};
+  const start=()=>usesY=false;
+  let L=sum(),op=t[i],R,ly=usesY,ry=false;
+  if(['=','<','>','<=','>='].includes(op)){i++;start();R=sum();ry=usesY}
+  if(i<t.length)throw Error('Unexpected “'+t[i]+'”');
+  if(!R){if(ly&&!free)throw Error('Add = or an inequality to use '+(polar?'r':'y'));return{ex:L}}
+  const V=polar?'r':'y',yl=s.startsWith(V+op),yr=s.endsWith(op+V);
+  if(op==='='&&yl&&!ry)return{ex:R};
+  if(op==='='&&yr&&!ly)return{ex:L};
+  return{op,F:(x,y)=>L(x,y)-R(x,y)};
+}
+// ---- complex numbers, stored as [real, imaginary] ----
+const C=(a,b=0)=>[a,b],I=[0,1];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const div=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]};
+const mod=z=>M.hypot(z[0],z[1]),arg=z=>M.atan2(z[1]+0,z[0]+0);
+const cexp=z=>{const r=M.exp(z[0]);return[r*M.cos(z[1]),r*M.sin(z[1])]};
+const cln=z=>[M.log(mod(z)),arg(z)];
+const cpow=(a,b)=>{
+  if(b[1]===0&&Number.isInteger(b[0])&&M.abs(b[0])<=64){let r=C(1);for(let k=0;k<M.abs(b[0]);k++)r=mul(r,a);return b[0]<0?div(C(1),r):r}
+  if(a[0]===0&&a[1]===0)return b[0]>0?C(0):C(NaN,NaN);
+  return cexp(mul(b,cln(a)))};
+const csqrt=z=>{const r=mod(z);return[M.sqrt((r+z[0])/2),(z[1]<0?-1:1)*M.sqrt(M.max(0,(r-z[0])/2))]};
+const half=C(.5),one=C(1),neg=z=>[-z[0],-z[1]];
+const CF={conj:z=>[z[0],-z[1]],abs:z=>C(mod(z)),arg:z=>C(z[0]||z[1]?arg(z):NaN),re:z=>C(z[0]),im:z=>C(z[1]),
+  sqrt:csqrt,cbrt:z=>z[1]===0?C(M.cbrt(z[0])):cpow(z,C(1/3)),exp:cexp,ln:cln,
+  log:(a,b=C(10))=>div(cln(a),cln(b)),root:(a,n)=>cpow(a,div(one,n)),
+  sin:z=>[M.sin(z[0])*M.cosh(z[1]),M.cos(z[0])*M.sinh(z[1])],
+  cos:z=>[M.cos(z[0])*M.cosh(z[1]),-M.sin(z[0])*M.sinh(z[1])],
+  sinh:z=>[M.sinh(z[0])*M.cos(z[1]),M.cosh(z[0])*M.sin(z[1])],
+  cosh:z=>[M.cosh(z[0])*M.cos(z[1]),M.sinh(z[0])*M.sin(z[1])],
+  asin:z=>mul(neg(I),cln(add(mul(I,z),csqrt(sub(one,mul(z,z)))))),
+  acos:z=>sub(C(M.PI/2),CF.asin(z)),
+  atan:z=>mul(mul(I,half),cln(div(add(I,z),sub(I,z)))),
+  asinh:z=>cln(add(z,csqrt(add(mul(z,z),one)))),
+  acosh:z=>cln(add(z,mul(csqrt(add(z,one)),csqrt(sub(z,one))))),
+  atanh:z=>mul(half,cln(div(add(one,z),sub(one,z))))};
+CF.tan=z=>div(CF.sin(z),CF.cos(z));CF.tanh=z=>div(CF.sinh(z),CF.cosh(z));
+for(const h of ['','h']){
+  for(const [n,b] of [['sec','cos'],['csc','sin'],['cot','tan']]){CF[n+h]=z=>div(one,CF[b+h](z));CF['a'+n+h]=z=>CF['a'+b+h](div(one,z))}}
+CF.acot=z=>sub(C(M.PI/2),CF.atan(z));
+for(const n of ['floor','ceil','round'])CF[n]=z=>[M[n](z[0]),M[n](z[1])];
+CF.sign=z=>mod(z)?div(z,C(mod(z))):C(0);
+const CTOK=RegExp('\\d*\\.?\\d+|'+Object.keys(CF).sort((a,b)=>b.length-a.length).join('|')+'|theta|pi|<=|>=|.','g');
+// sample points used to tell whether an expression is real, imaginary or complex
+const SAMPLES=Array.from({length:60},(_,k)=>{const r=.13+k*.11,t=k*2.399963;return[r*M.cos(t),r*M.sin(t)]});
+const isZero=(v,scale)=>M.abs(v)<=1e-9*(1+scale);
+const onlyReal=fn=>SAMPLES.every(z=>{const v=fn(z);return !isFinite(mod(v))||isZero(v[1],mod(v))});
+function compileComplex(src){
+  const spaced=src.toLowerCase().replace(/z\u0304/g,'conj(z)').replace(/π/g,'pi').replace(/[−–]/g,'-').replace(/×/g,'*').replace(/÷/g,'/').replace(/≤/g,'<=').replace(/≥/g,'>=');
+  const t=(spaced.match(CTOK)||[]).filter(k=>k.trim());
+  let i=0,bars=0,usesZ=false;
+  const eat=c=>{if(t[i]!==c)throw Error('Expected “'+c+'”');i++};
+  const sum=()=>{let a=term();while(t[i]==='+'||t[i]==='-'){const o=t[i++],l=a,r=term(),op=o==='+'?add:sub;a=z=>op(l(z),r(z))}return a};
+  const term=()=>{let a=unary();for(;;){const k=t[i],l=a;let r,op=mul;
+    if(k==='*'||k==='/'){i++;r=unary();if(k==='/')op=div}else if(k&&(/^([\d.a-z(])/.test(k)||(k==='|'&&!bars)))r=power();else return a;
+    a=z=>op(l(z),r(z))}};
+  const unary=()=>{if(t[i]==='-'){i++;const a=unary();return z=>neg(a(z))}if(t[i]==='+'){i++;return unary()}return power()};
+  const power=()=>{const a=atom();if(t[i]==='^'){i++;const b=unary();return z=>cpow(a(z),b(z))}return a};
+  const atom=()=>{const k=t[i++];
+    if(k===undefined)throw Error('The formula ends too soon');
+    if(/^\.?\d/.test(k)){const n=C(+k);return()=>n}
+    if(k==='z'){usesZ=true;return z=>z}
+    if(k==='i')return()=>I;
+    if(k==='pi')return()=>C(M.PI);
+    if(k==='e')return()=>C(M.E);
+    if(k==='('){const outer=bars;bars=0;const a=sum();eat(')');bars=outer;return a}
+    if(k==='|'){bars++;const a=sum();eat('|');bars--;return z=>C(mod(a(z)))}
+    if(Object.hasOwn(CF,k)){eat('(');const outer=bars;bars=0;const a=[sum()];while(t[i]===','){i++;a.push(sum())}eat(')');bars=outer;return z=>CF[k](...a.map(q=>q(z)))}
+    if(/^[a-df-hj-np-w]$/.test(k)){const c=constant(k);return()=>C(c.v)}
+    throw Error('“'+k+'” isn’t recognized (use z and i on the Argand plane)')};
+  const L=sum(),op=t[i];let R;
+  if(['=','<','>','<=','>='].includes(op)){i++;R=sum()}
+  if(i<t.length)throw Error('Unexpected “'+t[i]+'”');
+  if(!R){if(usesZ)throw Error('Add = or an inequality to use z');return{points:()=>[L(C(0))]}}
+  const D=z=>sub(L(z),R(z));
+  if(op!=='='){
+    if(!onlyReal(L)||!onlyReal(R))throw Error('Complex numbers can’t be ordered. Compare real values such as |z|, Re(z), Im(z) or arg(z)');
+    return{op,F:(x,y)=>D([x,y])[0]}}
+  if(!usesZ)throw Error('Use z in an equation');
+  const real=onlyReal(D),imag=SAMPLES.every(z=>{const v=D(z);return !isFinite(mod(v))||isZero(v[0],mod(v))});
+  if(real&&imag)throw Error('This is true for every z');
+  if(real)return{op,F:(x,y)=>D([x,y])[0]};
+  if(imag)return{op,F:(x,y)=>D([x,y])[1]};
+  return{points:()=>roots(D)};
+}
+// Newton's method from a grid of starting points, for equations with separate solutions
+function roots(D){
+  const found=[],seeds=[];
+  for(let a=0;a<12;a++)for(let b=0;b<12;b++){
+    seeds.push([wx(W*(a+.5)/12),wy(H*(b+.5)/12)],[(a-5.5)*.93,(b-5.5)*.89])}
+  for(const seed of seeds){let [x,y]=seed;
+    for(let n=0;n<60;n++){
+      const v=D([x,y]);if(!isFinite(mod(v)))break;
+      if(mod(v)<1e-10){if(!found.some(q=>M.hypot(q[0]-x,q[1]-y)<1e-4*(1+M.hypot(x,y))))found.push([x,y]);break}
+      const h=1e-6*(1+M.hypot(x,y)),p=sub(D([x+h,y]),D([x-h,y])),q=sub(D([x,y+h]),D([x,y-h]));
+      const a=p[0]/(2*h),c=p[1]/(2*h),b=q[0]/(2*h),d=q[1]/(2*h),det=a*d-b*c;
+      if(!det||!isFinite(det))break;
+      x-=(d*v[0]-b*v[1])/det;y-=(a*v[1]-c*v[0])/det}
+    if(found.length>=40)break}
+  return found;
+}
+const clean=v=>M.abs(v)<1e-8?0:+v.toPrecision(5);
+function show([a,b]){a=clean(a);b=clean(b);
+  if(!b)return''+a;
+  const im=(M.abs(b)===1?'':M.abs(b))+'i';
+  return a?a+(b<0?' − ':' + ')+im:(b<0?'−':'')+im}
+// equations and inequalities in x and y: shade cells, then trace where F = 0
+function implicit(o,color){
+  const n=4,cols=M.ceil(W/n),rows=M.ceil(H/n),F=(X,Y)=>o.F(wx(X),wy(Y));
+  const v=[];for(let j=0;j<=rows;j++){v[j]=[];for(let k=0;k<=cols;k++)v[j][k]=F(k*n,j*n)}
+  if(o.op!=='='){g.fillStyle=color;g.globalAlpha=.22;
+    for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const q=F(k*n+2,j*n+2);if(o.op[0]==='<'?q<0:q>0)g.fillRect(k*n,j*n,n,n)}
+    g.globalAlpha=1}
+  g.strokeStyle=color;g.lineWidth=2;g.setLineDash(o.op==='<'||o.op==='>'?[6,4]:[]);g.beginPath();
+  for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
+    const c=[[k,j],[k+1,j],[k+1,j+1],[k,j+1]].map(([a,b])=>[a*n,b*n,v[b][a]]),pts=[];
+    for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4];
+      if(!isFinite(a[2])||!isFinite(b[2])||(a[2]>0)===(b[2]>0))continue;
+      const u=a[2]/(a[2]-b[2]),X=a[0]+(b[0]-a[0])*u,Y=a[1]+(b[1]-a[1])*u;
+      if(M.abs(F(X,Y))<=M.min(M.abs(a[2]),M.abs(b[2]))+1e-9)pts.push([X,Y])}
+    for(let e=0;e+1<pts.length;e+=2){g.moveTo(...pts[e]);g.lineTo(...pts[e+1])}}
+  g.stroke();g.setLineDash([]);
+}
+let f,cx,cy,sc,W,H,hover=null;
+const px=x=>W/2+(x-cx)*sc,py=y=>H/2-(y-cy)*sc,wx=p=>cx+(p-W/2)/sc,wy=p=>cy-(p-H/2)/sc;
+const num=v=>+v.toPrecision(5);
+function line(a,b,c,d){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+function draw(){
+  cmdUI();
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+  W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n);
+  if(polar){
+    const raw=60/sc,p=10**Math.floor(Math.log10(raw)),step=p*[1,2,5,10].find(m=>m*p>=raw);
+    const ox=px(0),oy=py(0),near=Math.hypot(ox-Math.max(0,Math.min(W,ox)),oy-Math.max(0,Math.min(H,oy)))/sc;
+    const far=Math.hypot(Math.max(Math.abs(ox),Math.abs(W-ox)),Math.max(Math.abs(oy),Math.abs(H-oy)))/sc;
+    g.font='12px system-ui';g.fillStyle=col('--ink');g.strokeStyle=col('--grid');g.lineWidth=1;g.textAlign='center';
+    for(let n=Math.max(1,Math.floor(near/step));n*step<=far;n++){g.beginPath();g.arc(ox,oy,n*step*sc,0,2*Math.PI);g.stroke();g.fillText(num(n*step),px(n*step),oy+14)}
+    const names=['0','π/6','π/3','π/2','2π/3','5π/6','π','7π/6','4π/3','3π/2','5π/3','11π/6'],R=Math.min(W,H)*.43;
+    names.forEach((t,k)=>{const c=Math.cos(k*Math.PI/6),d=Math.sin(k*Math.PI/6);line(ox,oy,ox+c*far*sc,oy-d*far*sc);g.fillText(t,ox+c*R,oy-d*R)});
+    g.strokeStyle=col('--ink');g.lineWidth=1.5;line(ox,oy,ox+far*sc,oy);
+  }else{
+  const raw=70/sc,p=10**Math.floor(Math.log10(raw)),step=p*[1,2,5,10].find(m=>m*p>=raw);
+  g.font='12px system-ui';g.fillStyle=col('--ink');g.lineWidth=1;
+  const ax=Math.min(Math.max(px(0),30),W-6),ay=Math.min(Math.max(py(0),6),H-18);
+  for(let n=Math.ceil(wx(0)/step);n*step<=wx(W);n++){g.strokeStyle=col('--grid');line(px(n*step),0,px(n*step),H);if(n){g.textAlign='center';g.fillText(num(n*step),px(n*step),ay+14)}}
+  for(let n=Math.ceil(wy(H)/step);n*step<=wy(0);n++){g.strokeStyle=col('--grid');line(0,py(n*step),W,py(n*step));if(n){g.textAlign='right';g.fillText(argand?show([0,num(n*step)]):num(n*step),ax-4,py(n*step)+4)}}
+  g.strokeStyle=col('--ink');g.lineWidth=1.5;line(px(0),0,px(0),H);line(0,py(0),W,py(0));
+  if(argand){g.textAlign='right';g.fillText('Re',W-6,Math.max(14,ay-6));g.textAlign='left';g.fillText('Im',Math.min(W-20,ax+6),H-6)}
+  }
+  drawIntegral(col('--ink'));
+  for(const r of rows){const q=r.f;if(!q)continue;
+    if(q.points){g.font='12px system-ui';g.textAlign='left';
+      for(const z of q.points()){if(!isFinite(mod(z)))continue;const X=px(z[0]),Y=py(z[1]);
+        g.strokeStyle=r.color;g.globalAlpha=.45;g.lineWidth=1.5;line(px(0),py(0),X,Y);g.globalAlpha=1;
+        g.fillStyle=r.color;g.beginPath();g.arc(X,Y,5,0,7);g.fill();g.textAlign=z[0]<0?'right':'left';g.fillText(show(z),X+(z[0]<0?-8:8),Y-8)}
+      continue}
+    if(q.F){implicit(polar?{op:q.op,F:(x,y)=>q.F((Math.atan2(y,x)+2*Math.PI)%(2*Math.PI),Math.hypot(x,y))}:q,r.color);continue}
+    if(polar){g.strokeStyle=r.color;g.lineWidth=2.5;g.beginPath();let pen=false;const end=q===f&&ax0!==null?ax0:thetaMax();
+      for(let i=0;i<=8000;i++){const t=end*i/8000,v=q.ex(t);
+        if(!isFinite(v)||Math.abs(v)*sc>1e5){pen=false;continue}
+        const X=px(v*Math.cos(t)),Y=py(v*Math.sin(t));if(pen)g.lineTo(X,Y);else g.moveTo(X,Y);pen=true}
+      g.stroke();continue}
+    g.strokeStyle=r.color;g.lineWidth=2.5;g.beginPath();let prev=null;
+    const live=q===f&&ax0!==null,from=live?Math.max(0,px(a0)):0,to=live?Math.min(W,px(ax0)):W;
+    for(let i=0,n=Math.ceil((to-from)*2);to>=from&&i<=n;i++){const X=Math.min(to,from+i/2),y=q.ex(wx(X));
+      if(!isFinite(y)){prev=null;continue}
+      const Y=Math.max(-H,Math.min(2*H,py(y)));
+      if(prev===null||Math.abs(Y-prev)>H)g.moveTo(X,Y);else g.lineTo(X,Y);
+      prev=Y}
+    g.stroke()}
+  if(ax0!==null&&f&&f.ex){const y=f.ex(ax0);if(isFinite(y)){g.fillStyle=col('--ink');g.beginPath();g.arc(...spot(ax0,y),7,0,7);g.fill()}}
+  for(const r of rows)if(r.f?.raw)drawEnds(r.f,r.color);
+  drawKeys(col('--ink'));
+  drawMarks(col('--ink'));
+  watch();
+  if(tangent&&!argand)drawTangent(col('--ink'));
+  else if(hover!==null&&polar){const x=wx(hover),y=wy(hy);g.textAlign='left';g.fillStyle=col('--ink');
+    g.fillText('r = '+num(Math.hypot(x,y))+',  θ = '+num((Math.atan2(y,x)+2*Math.PI)%(2*Math.PI))+' rad',10,18)}
+  else if(hover!==null&&argand){const z=[wx(hover),wy(hy)];g.textAlign='left';g.fillStyle=col('--ink');
+    g.fillText('z = '+show(z)+',  |z| = '+num(mod(z))+',  arg z = '+num(arg(z))+' rad',10,18)}
+  else if(hover!==null){const x=wx(hover);let line=18;g.textAlign='left';
+    for(const r of rows){if(!r.f||!r.f.ex||r.f===f&&ax0!==null&&x>ax0)continue;const y=r.f.ex(x);g.fillStyle=r.color;
+      if(isFinite(y)){g.beginPath();g.arc(hover,py(y),5,0,7);g.fill()}
+      g.fillText('x = '+num(x)+',  y = '+(isFinite(y)?num(y):'undefined'),10,line);line+=16}}
+}
+// ---- sliders for letter constants ----
+let shown='';
+function sliders(names){
+  if(names.join()===shown)return;shown=names.join();
+  $('sliders').replaceChildren(...names.map(k=>{
+    const c=P[k],row=document.createElement('div'),name=document.createElement('b'),range=document.createElement('input'),box=document.createElement('input');
+    row.className='sl';name.textContent=k;range.type='range';box.type='number';box.step=range.step=.1;
+    range.min=c.min;range.max=c.max;range.value=box.value=c.v;
+    range.setAttribute('aria-label','Slider for '+k);box.setAttribute('aria-label','Value of '+k);
+    const apply=v=>{c.v=v;if(argand)plot();else draw()};
+    range.oninput=()=>{box.value=range.value;apply(+range.value)};
+    box.oninput=()=>{const v=parseFloat(box.value);if(!isFinite(v))return;
+      c.min=Math.min(c.min,v);c.max=Math.max(c.max,v);range.min=c.min;range.max=c.max;range.value=v;apply(v)};
+    row.append(name,range,box);return row}));
+}
+// ---- definite integral ----
+let integral=false,icache=['',''];
+const AREA='#e64980';
+// search points for solving an equation: dense near 0, reaching ±100
+const SCAN=Array.from({length:1063},(_,k)=>Math.sinh((k-531)*.01));
+// every t where h(t) = 0
+function zeros(h){
+  const out=[];let p=SCAN[0],a=h(p);
+  for(let i=1;i<SCAN.length;i++){const q=SCAN[i],b=h(q);
+    if(b===0)out.push(q);
+    else if(a*b<0){let l=p,r=q;for(let n=0;n<55;n++){const m=(l+r)/2;if(h(m)*a>0)l=m;else r=m}
+      if(Math.abs(h(l))<1e-6)out.push(l)} // rejects jumps across an asymptote
+    p=q;a=b}
+  return out;
+}
+// the curve as one value per t: y at x = t, or x at y = t. side picks a branch when there are several
+function branch(q,v,side){
+  if(v==='x'&&q.ex)return q.ex;
+  const F=q.ex?(x,y)=>y-q.ex(x):q.F;
+  return t=>{const z=zeros(v==='x'?u=>F(t,u):u=>F(u,t));
+    if(!z.length)return NaN;
+    return side==='hi'?z.find(u=>u>=-1e-9)??z[z.length-1]:[...z].reverse().find(u=>u<=1e-9)??z[0]};
+}
+// adaptive Gauss quadrature; NaN if the curve is missing somewhere or the integral diverges
+const GN=[-.9061798459,-.5384693101,0,.5384693101,.9061798459],GW=[.2369268851,.4786286705,.5688888889,.4786286705,.2369268851];
+function integrate(fn,a,b){
+  let count=0;
+  const gauss=(l,r)=>{const m=(l+r)/2,h=(r-l)/2;let s=0;for(let i=0;i<5;i++){s+=GW[i]*fn(m+h*GN[i]);count++}return s*h};
+  const go=(l,r,whole,d)=>{const m=(l+r)/2,p=gauss(l,m),q=gauss(m,r),diff=Math.abs(p+q-whole);
+    if(!isFinite(p+q))return NaN;
+    if(d>=4&&diff<=1e-9*(1+Math.abs(p+q))*Math.max(2**-d,1e-3))return p+q;
+    if(d>=40||count>30000)return diff<1e-4?p+q:NaN;
+    const u=go(l,m,p,d+1);return isFinite(u)?u+go(m,r,q,d+1):NaN};
+  return a===b?0:go(a,b,gauss(a,b),0);
+}
+function drawIntegral(ink){
+  if(!integral||polar||argand)return;
+  const v=$('ivar').value,r=tanRow(),out=$('ires'),implicitX=!!r&&(v==='y'||!r.f.ex);
+  $('isbox').hidden=!implicitX;
+  const opts=v==='x'?['Top','Bottom']:['Right','Left'],sel=$('iside');
+  if(sel.dataset.v!==v){sel.dataset.v=v;sel.replaceChildren(new Option(opts[0],'hi'),new Option(opts[1],'lo'))}
+  if(!r||(r.f.F&&r.f.op!=='=')){out.textContent='Enter a function or an equation (not an inequality).';return}
+  const a=typed('ia'),b=typed('ib');
+  if(!isFinite(a)||!isFinite(b)){out.textContent='Enter both limits as numbers, such as -2 or pi.';return}
+  const fn=branch(r.f,v,sel.value),lo=Math.min(a,b),hi=Math.max(a,b),X=v==='x';
+  const key=[r.input.value,v,sel.value,a,b,JSON.stringify(P)].join('|');
+  if(icache[0]!==key){
+    const I=integrate(fn,a,b),A=isFinite(I)?integrate(t=>Math.abs(fn(t)),lo,hi):NaN;
+    const n=z=>Math.abs(z)<5e-7?0:+z.toFixed(6);
+    icache=[key,isFinite(I)?'∫ '+(X?'y dx':'x dy')+' from '+num(a)+' to '+num(b)+' = '+n(I)+'. Shaded area = '+(isFinite(A)?n(A):'undefined')
+      :'No finite value: the curve is missing in part of this range, or the integral diverges.'];
+  }
+  out.textContent=icache[1];
+  // shade between the curve and the x-axis (or y-axis), one screen pixel at a time
+  const from=Math.max(0,X?px(lo):py(hi)),to=Math.min(X?W:H,X?px(ax0!==null&&r.f===f?Math.min(hi,ax0):hi):py(lo));
+  g.fillStyle=AREA;g.globalAlpha=.32;g.beginPath();
+  for(let p=from;p<to;p+=1){const w=Math.min(1,to-p),u=fn(X?wx(p+w/2):wy(p+w/2));
+    if(!isFinite(u))continue;
+    if(X){const a0=py(0),a1=Math.max(-H,Math.min(2*H,py(u)));g.rect(p,Math.min(a0,a1),w,Math.abs(a1-a0))}
+    else{const a0=px(0),a1=Math.max(-W,Math.min(2*W,px(u)));g.rect(Math.min(a0,a1),p,Math.abs(a1-a0),w)}}
+  g.fill();g.globalAlpha=1;
+  g.strokeStyle=AREA;g.lineWidth=1.5;g.setLineDash([5,4]);
+  for(const t of [a,b])X?line(px(t),0,px(t),H):line(0,py(t),W,py(t));
+  g.setLineDash([]);
+}
+function intUI(){$('intbar').hidden=!integral||polar||argand;$('mint').hidden=polar||argand}
+$('mint').onclick=()=>{integral=!integral;$('mint').setAttribute('aria-pressed',integral);$('menu').hidden=true;$('mbtn').setAttribute('aria-expanded',false);intUI();draw()};
+for(const id of ['ia','ib','ivar','iside'])$(id).oninput=()=>draw();
+// ---- tangent properties ----
+let tangent=false,sweep=0,swept=null;
+// numerical derivative; NaN at corners, jumps and vertical tangents
+function deriv(fn,x){
+  const h=1e-5*Math.max(1,Math.abs(x)),y=fn(x),a=(y-fn(x-h))/h,b=(fn(x+h)-y)/h,d=(a+b)/2;
+  const k=h/10,d2=(fn(x+k)-fn(x-k))/(2*k),tol=.01*(1+Math.abs(d));
+  return isFinite(d)&&Math.abs(a-b)<tol&&Math.abs(d-d2)<tol?d:NaN;
+}
+const grad=(F,x,y)=>{const h=1e-6*Math.max(1,Math.abs(x),Math.abs(y));return[(F(x+h,y)-F(x-h,y))/(2*h),(F(x,y+h)-F(x,y-h))/(2*h)]};
+// move a nearby point onto the curve F = 0
+function snap(F,x,y){
+  for(let n=0;n<30;n++){const v=F(x,y),[a,b]=grad(F,x,y),m=a*a+b*b;
+    if(Math.abs(v)<1e-9)return[x,y];if(!m||!isFinite(m))return null;x-=v*a/m;y-=v*b/m}
+  return Math.abs(F(x,y))<1e-6?[x,y]:null;
+}
+// y values on the curve at a given x, within the view
+function yAt(F,x){
+  const out=[],lo=wy(H),step=(wy(0)-lo)/400;let a=F(x,lo);
+  for(let i=1;i<=400;i++){const y1=lo+i*step,b=F(x,y1);
+    if(a===0)out.push(y1-step);
+    else if(a*b<0){let l=y1-step,r=y1;for(let n=0;n<50;n++){const m=(l+r)/2;if(F(x,m)*a>0)l=m;else r=m}
+      if(Math.abs(F(x,l))<1e-4)out.push(l)}
+    a=b}
+  return out;
+}
+const tanRow=()=>[rows.find(r=>r.input===current),...rows].find(r=>r&&r.f&&(r.f.ex||r.f.F));
+const typed=id=>{const v=$(id).value.trim();if(!v)return NaN;
+  try{found=new Set();const q=compile(v,true);return q.ex?q.ex(NaN,NaN):NaN}catch(e){return NaN}};
+// the point and direction of the tangent: from the sweep, else the pointer, else the typed values
+function tangentAt(q){
+  const live=swept??(hover!==null?hover:null);
+  if(polar&&q.ex){
+    let t=swept!==null?swept:typed('tx');
+    if(swept===null&&hover!==null){const X=wx(hover),Y=wy(hy),end=thetaMax();let best=Infinity;
+      for(let i=0;i<=2000;i++){const u=end*i/2000,v=q.ex(u),d=Math.hypot(v*Math.cos(u)-X,v*Math.sin(u)-Y);if(d<best){best=d;t=u}}}
+    const v=q.ex(t),dr=deriv(q.ex,t),dx=dr*Math.cos(t)-v*Math.sin(t),dy=dr*Math.sin(t)+v*Math.cos(t);
+    return{x:v*Math.cos(t),y:v*Math.sin(t),dx,dy,extra:'dr/dθ = '+fix(dr)+', θ = '+fix(t)}}
+  if(q.ex){const x=swept!==null?swept:live!==null?wx(live):typed('tx'),d=deriv(q.ex,x);
+    return{x,y:q.ex(x),dx:isNaN(d)?NaN:1,dy:d}}
+  const F=polar?(x,y)=>q.F((Math.atan2(y,x)+2*Math.PI)%(2*Math.PI),Math.hypot(x,y)):q.F;
+  let p=null;
+  if(swept===null&&hover!==null)p=snap(F,wx(hover),wy(hy));
+  else{const x=swept!==null?swept:typed(polar?'ty':'tx'),want=swept!==null?sweepY:typed('ty');
+    if(polar)return null;
+    const ys=yAt(F,x);if(ys.length){const y=isFinite(want)?ys.reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a):ys[ys.length-1];p=[x,y];if(swept!==null)sweepY=y}}
+  if(!p)return null;
+  const [a,b]=grad(F,...p);
+  return{x:p[0],y:p[1],dx:a||b?b:NaN,dy:-a};
+}
+const fix=v=>isFinite(v)?(Math.abs(v)<5e-4?0:v).toFixed(3):'undefined';
+function drawTangent(ink){
+  const r=tanRow();let text='(dy/dx: enter a function)',where='';
+  $('tybox').hidden=polar||!(r&&r.f.F);
+  if(r){const t=tangentAt(r.f);
+    if(!t||!isFinite(t.x)||!isFinite(t.y))text='(dy/dx: no point on curve here)';
+    else{
+      const X=px(t.x),Y=py(t.y),len=Math.hypot(t.dx,t.dy);
+      if(len>0&&isFinite(len)){const k=(W+H+Math.abs(X)+Math.abs(Y))/len;
+        g.strokeStyle=ink;g.lineWidth=1.5;line(X-t.dx*k,Y+t.dy*k,X+t.dx*k,Y-t.dy*k)}
+      g.fillStyle=r.color;g.beginPath();g.arc(X,Y,6,0,7);g.fill();
+      const vertical=Math.abs(t.dy)>1e6*Math.abs(t.dx);
+      text='(dy/dx = '+(vertical?'vertical':len>0&&isFinite(len)?fix(t.dy/t.dx):'undefined')+')';
+      where='at ('+fix(t.x)+', '+fix(t.y)+')'+(t.extra?', '+t.extra:'')}}
+  g.textAlign='right';g.fillStyle=ink;g.globalAlpha=.6;g.font='500 16px "DM Sans",system-ui';g.fillText(text,W-10,22);
+  g.font='12px "DM Sans",system-ui';g.fillText(where,W-10,40);g.globalAlpha=1;
+}
+let sweepY=NaN;
+function tstop(){
+  if(!sweep)return;
+  cancelAnimationFrame(sweep);sweep=0;swept=null;$('tplay').textContent='▶ Sweep tangent';draw();
+}
+$('tplay').onclick=()=>{
+  if(sweep){tstop();return}
+  stop();if(!tanRow()){draw();return}
+  hover=null;sweepY=typed('ty');
+  // right to left across the visible graph (polar: θ from its maximum down to 0)
+  const from=polar?thetaMax():wx(W),to=polar?0:wx(0),t0=performance.now(),T=12000;
+  $('tplay').textContent='■ Stop';
+  const step=t=>{const u=Math.min(1,Math.max(0,(t-t0)/T));swept=from+(to-from)*u;draw();
+    if(u<1)sweep=requestAnimationFrame(step);else tstop()};
+  sweep=requestAnimationFrame(step);
+};
+function tanUI(){
+  const on=tangent&&!argand;$('tanbar').hidden=!on;$('mtan').hidden=argand;
+  intUI();
+  $('tvl').textContent=polar?'θ':'x';$('tybox').hidden=polar;
+}
+$('mtan').onclick=()=>{tstop();tangent=!tangent;$('mtan').setAttribute('aria-pressed',tangent);$('menu').hidden=true;$('mbtn').setAttribute('aria-expanded',false);tanUI();draw()};
+for(const id of ['tx','ty'])$(id).oninput=()=>{tstop();hover=null;draw()};
+// ---- standard notation in the function boxes: |k| for abs(k), raised exponents for ^ ----
+// index of the ')' that closes the '(' at i, or -1
+function closer(s,i){let d=0;for(;i<s.length;i++){if(s[i]==='(')d++;else if(s[i]===')'&&!--d)return i}return -1}
+// where the single term starting at i ends: a number, a function call, pi, theta, a letter or a bracket
+function atomEnd(s,i){
+  if(s[i]==='('){const j=closer(s,i);return j<0?s.length:j+1}
+  const t=s.slice(i),n=t.match(/^(\d*\.?\d+)/);if(n)return i+n[0].length;
+  const w=(t.match(/^[a-z]+/i)||[''])[0].toLowerCase();
+  const fn=[...Object.keys(FN),'log','root'].sort((a,b)=>b.length-a.length).find(k=>w.startsWith(k)&&t[k.length]==='(');
+  if(fn){const j=closer(s,i+fn.length);return j<0?s.length:j+1}
+  return i+(w.startsWith('theta')?5:w.startsWith('pi')?2:1);
+}
+function pretty(s,into){
+  let text='';const flush=()=>{if(text)into.append(text);text=''};
+  for(let i=0;i<s.length;){
+    if(/^abs\(/i.test(s.slice(i,i+4))){const j=closer(s,i+3);
+      if(j>i+4){flush();into.append('|');pretty(s.slice(i+4,j),into);into.append('|');i=j+1;continue}}
+    if(s[i]==='^'){let a=i+1;while(s[a]===' ')a++;
+      let b=a+(s[a]==='-'||s[a]==='−'?1:0);
+      if(b<s.length){let end=atomEnd(s,b);while(s[end]==='^'&&end+1<s.length)end=atomEnd(s,end+1+(s[end+1]==='-'?1:0));
+        let inner=s.slice(a,end);if(inner[0]==='('&&closer(inner,0)===inner.length-1&&inner.length>2)inner=inner.slice(1,-1);
+        flush();const sup=document.createElement('sup');pretty(inner,sup);into.append(sup);i=end;continue}}
+    text+=s[i++];
+  }
+  flush();return into;
+}
+function format(){
+  for(const r of rows){const v=r.input.value,on=/\^|abs\(/i.test(v),view=r.input.nextSibling;
+    r.input.parentNode.classList.toggle('fmt',on);view.replaceChildren();if(on)pretty(v,view)}
+}
+function plot(){
+  format();stop();tstop();let err='';const used=new Set();
+  rows.forEach((r,i)=>{r.f=null;if(!r.input.value.trim())return;found=new Set();
+    try{r.f=argand?compileComplex(r.input.value):compile(r.input.value)}catch(e){err=err||'Function '+(i+1)+': '+e.message+'.'}
+    found.forEach(k=>used.add(k))});
+  sliders([...used].sort());
+  $('msg').textContent=err||'Drag to move, scroll to zoom, point to read values.';
+  draw();
+}
+function zoom(k,X=W/2,Y=H/2){const x=wx(X),y=wy(Y);sc=Math.min(1e6,Math.max(1e-3,sc*k));cx=x-(X-W/2)/sc;cy=y+(Y-H/2)/sc;draw()}
+function home(){const b=cv.getBoundingClientRect();cx=cy=0;sc=polar||argand?Math.max(20,Math.min(b.width,b.height)/(argand?10:8)):Math.max(20,b.width/20);draw()}
+function thetaMax(){return $('tmax').value*Math.PI}
+function spot(a,v){return polar?[px(v*Math.cos(a)),py(v*Math.sin(a))]:[px(a),py(v)]}
+$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('home').onclick=home;
+let drag=null;
+let down=null;
+cv.onpointerdown=e=>{down=[e.clientX,e.clientY];tstop();drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);hover=e.offsetX;hy=e.offsetY;draw()};
+cv.onpointercancel=()=>drag=null;
+cv.onpointerup=e=>{drag=null;
+  if(!tangent&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6)tapMark(e.offsetX,e.offsetY);
+  if(tangent&&!argand&&!polar&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<4){
+    $('tx').value=num(wx(e.offsetX));$('ty').value=tanRow()?.f.F?num(wy(e.offsetY)):'';draw()}};
+cv.onpointerleave=()=>{hover=null;draw()};
+cv.onpointermove=e=>{hover=e.offsetX;hy=e.offsetY;if(drag){cx-=(e.clientX-drag[0])/sc;cy+=(e.clientY-drag[1])/sc;drag=[e.clientX,e.clientY]}draw()};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15,e.offsetX,e.offsetY)},{passive:false});
+new ResizeObserver(()=>draw()).observe(cv);
+matchMedia('(prefers-color-scheme: dark)').onchange=draw;
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const COLORS={Blue:'#4f5bd5',Red:'#e5484d',Green:'#2f9e64',Orange:'#f08c00',Purple:'#9c36b5',Teal:'#0c8599'};
+let target,current;
+const rows=[];
+function addRow(value=''){
+  const used=rows.map(r=>r.color),color=Object.values(COLORS).find(c=>!used.includes(c))||Object.values(COLORS)[rows.length%6];
+  const el=document.createElement('div');el.className='row';
+  const dot=document.createElement('button'),input=document.createElement('input'),del=document.createElement('button'),pal=document.createElement('div');
+  const r={el,input,color,f:null};
+  dot.className='dot';dot.style.setProperty('background',color,'important');dot.setAttribute('aria-label','Graph color');
+  input.value=value;input.placeholder=argand?'e.g. |z - 2| = 3 or z^3 = 1':polar?'r = ...':'y = ...';input.spellcheck=false;input.autocomplete='off';input.setAttribute('aria-label','Function');
+  del.textContent='×';del.setAttribute('aria-label','Remove function');pal.className='pal';pal.hidden=true;
+  for(const [name,c] of Object.entries(COLORS)){const b=document.createElement('button');b.className='dot';b.style.setProperty('background',c,'important');b.setAttribute('aria-label',name);
+    b.onclick=()=>{r.color=c;dot.style.setProperty('background',c,'important');pal.hidden=true;draw()};pal.append(b)}
+  dot.onclick=()=>pal.hidden=!pal.hidden;
+  input.onfocus=()=>{target=current=input;if(integral)draw()};input.oninput=plot;input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
+  del.onclick=()=>{if(rows.length===1){input.value=''}else{rows.splice(rows.indexOf(r),1);el.remove();if(current===input)target=current=rows[0].input}plot()};
+  const field=document.createElement('span'),view=document.createElement('span');
+  field.className='field';view.className='pretty';view.setAttribute('aria-hidden','true');field.append(input,view);el.append(dot,field,del,pal);$('rows').append(el);rows.push(r);
+  target=current=input;input.setSelectionRange(value.length,value.length);
+}
+$('add').onclick=()=>{addRow(argand?'':polar?'r = ':'y = ');plot();current.focus()};
+$('mbtn').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('mbtn').setAttribute('aria-expanded',!$('menu').hidden)};
+$('mfq').onclick=()=>{const show=$('fqbar').hidden;$('fqbar').hidden=!show;$('mfq').setAttribute('aria-pressed',show);$('menu').hidden=true;$('mbtn').setAttribute('aria-expanded',false);
+  if(show)$('fq').focus();else target=current};
+document.addEventListener('pointerdown',e=>{if(!$('mwrap').contains(e.target))$('menu').hidden=true});
+addRow('y = x^2 - 4');
+let otherFq='';
+$('tmax').onchange=()=>{stop();tstop();draw()};
+// each mode keeps its own formulas
+let mode='cart';
+const START={cart:'y = x^2 - 4',polar:'r = 1 + cos(θ)',argand:'|z - 1 - i| = 2'};
+const HINT={cart:'y = ...',polar:'r = ...',argand:'e.g. |z - 2| = 3 or z^3 = 1'};
+function setMode(next){
+  $('menu').hidden=true;$('mbtn').setAttribute('aria-expanded',false);
+  if(next===mode)return;
+  stop();tstop();
+  const prev=mode;mode=next;polar=mode==='polar';argand=mode==='argand';
+  $('mcart').setAttribute('aria-pressed',mode==='cart');$('mpol').setAttribute('aria-pressed',polar);$('mcx').setAttribute('aria-pressed',argand);
+  $('tbox').hidden=!polar;
+  // animation and sound need a real function, so they are hidden on the Argand plane
+  $('soundbar').hidden=argand;$('mfq').hidden=argand;
+  if(argand){$('fqbar').hidden=true;$('mfq').setAttribute('aria-pressed',false)}
+  rows.forEach((r,i)=>{r.saved=r.saved||{};r.saved[prev]=r.input.value;const v=r.saved[mode]??(i?'':START[mode]);
+    r.input.value=v;r.input.placeholder=HINT[mode];r.input.setSelectionRange(v.length,v.length)});
+  if((prev==='polar')!==polar){[otherFq,$('fq').value]=[$('fq').value,otherFq]}
+  $('fq').placeholder=polar?'function of r, e.g. 200 + 50abs(r)':'function of y, e.g. 200 + 50abs(y)';
+  if(target===$('fq'))target=current;
+  hover=null;tanUI();pad();home();plot();
+}
+$('mcart').onclick=()=>setMode('cart');
+$('mpol').onclick=()=>setMode('polar');
+$('mcx').onclick=()=>setMode('argand');
+$('fq').addEventListener('focus',()=>target=$('fq'));
+$('fq').addEventListener('input',stop);
+function type(a,b=''){const box=target;const i=box.selectionStart,j=box.selectionEnd,v=box.value,mid=v.slice(i,j);
+  box.value=v.slice(0,i)+a+mid+b+v.slice(j);const c=i+a.length+mid.length+(mid?b.length:0);box.setSelectionRange(c,c);plot()}
+function back(){const box=target;let i=box.selectionStart,j=box.selectionEnd;const v=box.value;
+  if(i===j){const m=v.slice(0,i).match(RegExp('(?:(?:'+NAMES.concat('conj','arg','re','im').join('|')+')\\(|theta|pi|.)$'));i-=m?m[0].length:0}
+  box.value=v.slice(0,i)+v.slice(j);box.setSelectionRange(i,i);plot()}
+function key(label,act,cls=''){const b=document.createElement('button');b.textContent=label;b.className=cls;
+  b.onpointerdown=e=>e.preventDefault();b.onclick=act;return b}
+const ins=(label,a,b,cls)=>key(label,()=>type(a,b),cls);
+// wraps the selection, or inserts z with the cursor after it so you can go on typing, e.g. |z − 2|
+const zkey=(label,a,b)=>key(label,()=>type(target.selectionStart===target.selectionEnd?a+'z':a,b));
+let second=false,hyp=false,menu='';
+function pad(){
+  const two=key('2nd',()=>{second=!second;pad()});two.setAttribute('aria-pressed',second);
+  $('keys').replaceChildren(two,ins('π','π'),ins('e','e'),key('C',()=>{target.value='';plot()}),key('⌫',back),
+    second?ins('x³','^3'):ins('x²','^2'),ins('1/x','1/(',')'),argand?ins('( )','(',')'):ins('|x|','abs(',')'),argand?ins('z','z'):polar?ins('θ','θ'):ins('x','x'),argand?ins('i','i'):polar?ins('r','r'):ins('y','y'),
+    ...(argand?[zkey('z̄','conj(',')'),zkey('|z|','|','|'),zkey('arg z','arg(',')'),zkey('Re z','re(',')'),zkey('Im z','im(',')')]:[]),
+    second?ins('∛x','cbrt(',')'):ins('√x','sqrt(',')'),ins('=','='),ins('÷','÷'),
+    second?ins('ʸ√x','root(',',3)'):ins('xʸ','^'),ins('×','×'),
+    second?ins('2ˣ','2^'):ins('10ˣ','10^'),ins('−','-'),
+    second?ins('logᵧx','log(',',2)'):ins('log','log(',')'),ins('+','+'),
+    second?ins('eˣ','e^'):ins('ln','ln(',')'),ins('(−)','-','','num'),key('↵',()=>{plot();target.blur()},'go wide'));
+  $('menus').replaceChildren(...['Trigonometry','Inequalities','Function'].map(n=>{const b=key(n+' ▾',()=>{menu=menu===n?'':n;pad()});b.setAttribute('aria-pressed',menu===n);return b}));
+  let items=[];
+  if(menu==='Trigonometry'){items=['sin','cos','tan','sec','csc','cot'].map(n=>{const name=(second?'a':'')+n+(hyp?'h':'');return ins(name,name+'(',')')});
+    const h=key('hyp',()=>{hyp=!hyp;pad()});h.setAttribute('aria-pressed',hyp);items.push(h)}
+  if(menu==='Inequalities')items=['<','≤','=','≥','>'].map(o=>ins(o,o));
+  if(menu==='Function')items=[['|x|','abs'],['floor','floor'],['ceil','ceil'],['round','round'],['sign','sign']].map(([l,n])=>ins(l,n+'(',')')).concat(['a','b','c'].map(n=>ins(n,n)));
+  $('sub').replaceChildren(...items);
+}
+let ax0=null,a0=0,raf=0,audio,osc,gain;
+const level=()=>($('vol').value/100)**2*.5;
+// |y| below 200 plays 50|y| Hz (never under 50 Hz); 200 up to 15000 plays |y| Hz; anything else is silent
+const pitch=y=>{const a=Math.abs(y);return a<200?Math.max(50,50*a):a<=15000?a:0};
+function stop(){
+  if(!raf)return;
+  cancelAnimationFrame(raf);raf=0;ax0=null;osc.stop();$('play').textContent='▶ Animate';$('now').textContent='';draw();
+}
+function play(){
+  if(raf){stop();return}
+  tstop();
+  f=(rows.find(r=>r.input===current)||rows[0]).f;
+  if(!f||!f.ex){$('msg').textContent=polar?'Animation needs a function such as r = 1 + cos(θ).':'Animation needs a function of x, such as y = x^2.';return}
+  // keep only the x values where y stays within ±15000 (steps of 0.01)
+  const xs=[],from=polar?0:-1000,to=polar?thetaMax():1000;for(let k=0;k<=200000;k++){const x=from+(to-from)*k/200000;if(f.raw?Math.abs(f.ex(x))<=15000:!(Math.abs(f.ex(x))>15000))xs.push(x)}
+  if(!xs.length){$('msg').textContent='Nothing to animate: every value is beyond ±15000.';return}
+  let freq=pitch;const own=$('fq').value.replace(/^\s*f\s*=/i,'').trim();
+  if(own){
+    try{const h=compile(own,true);if(!h.ex||/[=<>≤≥]/.test(own))throw Error('Use a formula in y only');freq=y=>{const v=Math.abs(h.ex(0,y));return v<=20000?v:0}}
+    catch(e){$('msg').textContent='Frequency formula: '+e.message+'.';return}
+  }
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+  osc=audio.createOscillator();gain=audio.createGain();gain.gain.value=0;
+  osc.connect(gain).connect(audio.destination);osc.start();
+  a0=xs[0];
+  const t0=performance.now(),T=+$('dur').value*1000;hover=null;
+  $('play').textContent='■ Stop';
+  const step=t=>{
+    const u=Math.min(1,Math.max(0,(t-t0)/T));ax0=xs[Math.round(u*(xs.length-1))];
+    const y=f.ex(ax0),hz=isFinite(y)?freq(y):0;
+    if(hz)osc.frequency.setValueAtTime(hz,audio.currentTime);
+    gain.gain.setTargetAtTime(hz?level():0,audio.currentTime,.015);
+    if(!polar){cx=ax0;if(isFinite(y))cy=y}
+    else if(isFinite(y)){const [X,Y]=spot(ax0,y);if(X<0||X>W||Y<0||Y>H){cx=y*Math.cos(ax0);cy=y*Math.sin(ax0)}}
+    draw();
+    $('now').textContent=(polar?'θ = '+ax0.toFixed(2)+', r = ':'x = '+ax0.toFixed(1)+', y = ')+(isFinite(y)?num(y):'undefined')+', '+(hz?num(hz)+' Hz':'silent');
+    if(u<1)raf=requestAnimationFrame(step);else stop();
+  };
+  raf=requestAnimationFrame(step);
+}
+$('play').onclick=play;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();tstop()}});
+// ---- typed instructions for marked points ----
+const dec=v=>String(+v.toFixed(6)),signed=(v,t='')=>(v<0?' - ':' + ')+dec(Math.abs(v))+t;
+const minus=(v,k)=>Math.abs(k)<5e-7?v:'('+v+signed(-k)+')';
+// the line a x + b y = c
+function lineEq(a,b,c){
+  if(Math.hypot(a,b)<1e-9)throw Error('the two points are the same');
+  if(Math.abs(b)<1e-9)return'x = '+dec(c/a);
+  const m=-a/b,k=c/b;if(Math.abs(m)<1e-9)return'y = '+dec(k);
+  return'y = '+(dec(m)+'*x').replace(/^(-?)1\*/,'$1')+(Math.abs(k)<5e-7?'':signed(k));
+}
+const through=(p,q)=>lineEq(q[1]-p[1],p[0]-q[0],(q[1]-p[1])*p[0]+(p[0]-q[0])*p[1]);
+const circleEq=(h,k,r2)=>minus('x',h)+'^2 + '+minus('y',k)+'^2 = '+dec(r2);
+// polynomial of lowest degree through the points (needs different x values)
+function fit(pts){
+  const n=pts.length,M=pts.map(([x,y])=>[...Array.from({length:n},(_,i)=>x**i),y]);
+  for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(M[j][i])>Math.abs(M[p][i]))p=j;[M[i],M[p]]=[M[p],M[i]];
+    if(Math.abs(M[i][i])<1e-9)throw Error('those points need different x values');
+    for(let j=0;j<n;j++)if(j!==i){const k=M[j][i]/M[i][i];for(let c=i;c<=n;c++)M[j][c]-=k*M[i][c]}}
+  let out='';for(let i=n-1;i>=0;i--){const c=M[i][n]/M[i][i];if(Math.abs(c)<5e-7)continue;
+    const t=i>1?'*x^'+i:i?'*x':'';out+=(out?signed(c,t):dec(c)+t).replace(/(^| [+-] |^-)1\*/,'$1')}
+  return'y = '+(out||'0');
+}
+function named(text,have){
+  const find=re=>{const out=[];for(const m of text.matchAll(re)){
+    if(/^a$/i.test(m[0])&&/^\s+(?!and\b|with\b)[a-z]{3,}/i.test(text.slice(m.index+1))&&!/^\s+(to|and|with)\b/i.test(text.slice(m.index+1)))continue; // the article "a"
+    const parts=m[0].toUpperCase().match(/[A-Z]\d*/g);if(parts.every(t=>have.has(t)))out.push(...parts.map(id=>({id,at:m.index})))}return out};
+  const typed=l=>l.id.startsWith('Q9'),caps=find(/\b(?!AND\b)(?:[A-Z]\d*)+\b/g);
+  const all=caps.some(l=>!typed(l))?caps:[...caps,...find(/\b[a-z]\b/g)].sort((p,q)=>p.at-q.at);
+  return[...new Set(all.map(l=>l.id))];
+}
+// swaps each typed coordinate, such as (3, 4), for a stand-in label
+function coords(text,list){
+  const E='((?:[^(),;=]|\\([^()]*\\))+)',N='(-?\\d*\\.?\\d+)';
+  const re=RegExp('(?:\\b([A-Z])\\s*=?\\s*)?(?:\\(\\s*'+E+','+E+'\\)|\\bx\\s*=\\s*'+N+'\\s*,?\\s*(?:and\\s+)?y\\s*=\\s*'+N+'|(?<![\\w.])'+N+'\\s*,\\s*'+N+'(?![\\w.]))','g');
+  return text.replace(re,(all,name,a,b,c,d,e,f)=>{
+    let p;try{p=[a??c??e,b??d??f].map(v=>compile(v.trim(),true).ex(NaN,NaN))}catch(err){return all}
+    if(!p.every(Number.isFinite))return all;
+    const keep=name&&marks.some(m=>tag(m.i)===name&&where(m))?name+' ':'';
+    list.push(p);return keep+' Q'+(899+list.length)+' ';
+  });
+}
+// one instruction -> { eqs: equations to graph, say: message }
+function obey(text,typed){
+  const t=text.toLowerCase(),have=new Map();
+  for(const m of marks){const w=where(m);if(w)have.set(tag(m.i),{m,p:w})}
+  const marked=[...have.keys()];
+  typed.forEach((p,i)=>have.set('Q'+(900+i),{m:{},p}));
+  let ids=named(text,have);
+  const given=(t.match(/q9\d\d/g)||[]).length;
+  if(!ids.some(i=>!i.startsWith('Q9'))&&given){ // only coordinates typed: top up with the latest marks
+    const need=/tangent|radius/.test(t)?1:/bisector|diamet|cent(re|er)/.test(t)?2:/\bangle\b|perpendicular|parallel|parabola|circle|triangle|area/.test(t)?3:2;
+    const n=Math.max(0,need-ids.length);ids=[...(n?marked.slice(-n):[]),...ids];
+  }
+  else if(!ids.length){const n=+(t.match(/\b(\d+)\s+points?/)||[])[1]||{two:2,three:3,four:4}[(t.match(/\b(two|three|four)\b/)||[])[1]];
+    ids=[...have.keys()];if(n){if(ids.length<n)throw Error('mark '+n+' points first');ids=ids.slice(-n)}}
+  ids=ids.filter((id,i)=>!ids.slice(0,i).some(o=>Math.hypot(have.get(o).p[0]-have.get(id).p[0],have.get(o).p[1]-have.get(id).p[1])<1e-6));
+  const pts=ids.map(i=>have.get(i).p),[A,B,C]=pts,
+    label=ids.map(i=>i.startsWith('Q9')?'('+have.get(i).p.map(dec).join(', ')+')':i),name=label.join(''),
+    need=n=>{if(pts.length<n)throw Error('this needs '+n+' different points: mark more, or type coordinates such as (3, 4)')},
+    dist=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]),done=(eqs,say)=>({eqs,say:say||eqs.join(';  ')});
+  const sides=closed=>pts.slice(0,closed?pts.length:-1).map((p,i)=>through(p,pts[(i+1)%pts.length]));
+  if(/distance|length/.test(t)){need(2);return done([],'Distance '+label[0]+' and '+label[1]+' = '+dec(dist(A,B)))}
+  if(/mid ?-?point/.test(t)){need(2);return done([],'Midpoint of '+label[0]+' and '+label[1]+' = ('+dec((A[0]+B[0])/2)+', '+dec((A[1]+B[1])/2)+')')}
+  if(/slope|gradient/.test(t)){need(2);return done([],'Slope of '+label[0]+' and '+label[1]+' = '+(Math.abs(B[0]-A[0])<1e-9?'undefined (vertical)':dec((B[1]-A[1])/(B[0]-A[0]))))}
+  if(/\bangle\b/.test(t)){need(3);const u=[A[0]-B[0],A[1]-B[1]],v=[C[0]-B[0],C[1]-B[1]];
+    return done([],'Angle '+label.slice(0,3).join('')+' = '+dec(Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI)+'°')}
+  if(/area/.test(t)&&!/circle/.test(t)){need(3);return done([],'Area of '+name+' = '+dec(Math.abs(pts.reduce((s,p,i)=>{const q=pts[(i+1)%pts.length];return s+p[0]*q[1]-q[0]*p[1]},0))/2))}
+  if(/bisector/.test(t)&&/perp/.test(t)){need(2);const dx=B[0]-A[0],dy=B[1]-A[1];return done([lineEq(dx,dy,dx*(A[0]+B[0])/2+dy*(A[1]+B[1])/2)])}
+  if(/perpendicular|parallel/.test(t)){need(3);const dx=B[0]-A[0],dy=B[1]-A[1],[a,b]=/parallel/.test(t)?[dy,-dx]:[dx,dy];return done([lineEq(a,b,a*C[0]+b*C[1])])}
+  if(/tangent/.test(t)){need(1);const {m}=have.get(ids[0]),f=m.row?.f.ex;if(!f)throw Error('tangents need a point on a y = f(x) curve');
+    const h=1e-5,s=(f(A[0]+h)-f(A[0]-h))/(2*h);if(!isFinite(s))throw Error('no tangent can be found there');
+    return done([lineEq(s,-1,s*A[0]-A[1])])}
+  if(/circle/.test(t)){
+    const rad=+(t.match(/radius\s*(?:of\s*|=\s*)?(\d*\.?\d+)/)||[])[1];
+    if(rad){need(1);return done([circleEq(A[0],A[1],rad*rad)])}
+    if(/diamet/.test(t)){need(2);return done([circleEq((A[0]+B[0])/2,(A[1]+B[1])/2,dist(A,B)**2/4)])}
+    if(/cent(re|er)/.test(t)||pts.length===2){need(2);return done([circleEq(A[0],A[1],dist(A,B)**2)])}
+    need(3);const [ax,ay]=A,[bx,by]=B,[cx0,cy0]=C,d=2*(ax*(by-cy0)+bx*(cy0-ay)+cx0*(ay-by));
+    if(Math.abs(d)<1e-9)throw Error('those 3 points are on one straight line, so no circle passes through them');
+    const a=ax*ax+ay*ay,b=bx*bx+by*by,c=cx0*cx0+cy0*cy0,h=(a*(by-cy0)+b*(cy0-ay)+c*(ay-by))/d,k=(a*(cx0-bx)+b*(ax-cx0)+c*(bx-ax))/d;
+    return done([circleEq(h,k,(ax-h)**2+(ay-k)**2)])}
+  if(/parabola|quadratic/.test(t)){need(3);return done([fit(pts.slice(0,3))])}
+  if(/curve|polynomial|cubic|fit/.test(t)){need(2);if(pts.length>8)throw Error('use 8 points or fewer');return done([fit(pts)])}
+  if(/triangle|polygon|quadrilateral|shape/.test(t)){need(3);return done(sides(true))}
+  if(/join|line|connect/.test(t)){need(2);return done(sides(false))}
+  throw Error('not understood. Try join, circle, parabola, curve, triangle, perpendicular, parallel, tangent, distance, midpoint, slope, angle or area');
+}
+function runCommands(){
+  const typed=[],list=coords($('cmd').value,typed).split(/\s*(?:(?:^|\s)\d+\)|;)\s*/).filter(s=>s.trim()),out=[];
+  if(!list.length)return;
+  const keepRow=current;
+  list.forEach((line,i)=>{try{const r=obey(line,typed);
+    for(const eq of r.eqs){if(rows.some(o=>o.input.value===eq))continue;
+      const empty=rows.find(o=>!o.input.value.replace(/^y\s*=\s*$/,'').trim());
+      if(empty)empty.input.value=eq;else addRow(eq)}
+    if(r.eqs.length)plot();
+    // pin the typed points used by this instruction
+    for(const [q] of line.matchAll(/Q9\d\d/g)){const [x,y]=typed[q.slice(1)-900];
+      if(!marks.some(m=>{const w=where(m);return w&&Math.hypot(w[0]-x,w[1]-y)<1e-6}))addMark({free:true,x,y})}
+    out.push((list.length>1?i+1+') ':'')+r.say)}
+    catch(e){out.push((list.length>1?i+1+') ':'')+'Could not do this: '+e.message+'.')}});
+  target=current=keepRow;draw();$('cmdout').textContent=out.join('\n');$('cmdout').hidden=false;
+}
+function cmdUI(){
+  const off=polar||argand||!marks.some(where);
+  $('cmdbox').hidden=off;$('gap').hidden=!off;if(off)$('cmdout').hidden=true;
+}
+$('cmdgo').onclick=runCommands;
+$('cmd').onkeydown=e=>{if(e.key==='Enter')runCommands()};
+// ---- marked points as plain data, for saving and undo ----
+const packMarks=list=>list.map(({row,...m})=>({...m,r:row?rows.indexOf(row):-1}));
+function unpackMarks(data){
+  return(Array.isArray(data)?data:[]).filter(m=>m&&Number.isInteger(m.i)&&['t','x','y'].every(k=>m[k]===undefined||Number.isFinite(m[k]))&&(m.free||rows[m.r]))
+    .map(({r,...m})=>m.free?m:{...m,row:rows[r]});
+}
+// ---- highlighted points: axis crossings, maxima, minima, inflections ----
+let keys=[];
+const KIND={axis:['Axis crossing','#7b8190'],max:['Max','#e5484d'],min:['Min','#2f9e64'],inf:['Inflection','#f08c00']};
+// zeros, maxima, minima and concavity changes of h between a and b
+function features(h,a,b){
+  const n=800,d=(b-a)/n,T=[],V=[],zero=[],max=[],min=[],inf=[];
+  for(let i=0;i<=n;i++){T[i]=a+d*i+d*1e-4;V[i]=h(T[i])}
+  const root=(fn,l,r)=>{const s=fn(l)>0;for(let k=0;k<50;k++){const m=(l+r)/2;if((fn(m)>0)===s)l=m;else r=m}return(l+r)/2};
+  const bend=t=>{const e=1e-4*Math.max(1,Math.abs(t));return h(t-e)-2*h(t)+h(t+e)};
+  let last=null;
+  for(let i=1;i<=n;i++){const p=V[i-1],v=V[i];
+    if(p*v<0){const t=root(h,T[i-1],T[i]);if(Math.abs(h(t))<1e-6)zero.push(t)}else if(v===0&&p!==0)zero.push(T[i]);
+    if(i<n&&((v>p&&v>V[i+1])||(v<p&&v<V[i+1]))){const s=v>p?1:-1;let l=T[i-1],r=T[i+1];
+      for(let k=0;k<60;k++){const u=l+(r-l)/3,w=r-(r-l)/3;if(s*h(u)<s*h(w))l=u;else r=w}
+      const t=(l+r)/2;if(Math.abs(h(t)-v)<=Math.abs(v-p)+Math.abs(v-V[i+1])+1e-9)(s>0?max:min).push(t)} // not a pole
+    if(i<n){const c=p-2*v+V[i+1];
+      if(Math.abs(c)>1e-9*(1+Math.abs(v))){
+        if(last&&last.c*c<0&&bend(last.t)*bend(T[i])<0){const t=root(bend,last.t,T[i]),e=1e-7*Math.max(1,Math.abs(t));
+          const lo=Math.min(h(last.t),V[i]),hi=Math.max(h(last.t),V[i]),slack=hi-lo+1e-9; // a pole would overshoot
+          const calm=Array.from({length:41},(_,j)=>h(last.t+(T[i]-last.t)*j/40)).every(v=>v>=lo-slack&&v<=hi+slack);
+          if(calm&&Math.abs(h(t+e)-h(t-e))<1e-3)inf.push(t)}
+        last={c,t:T[i]}}}
+  }
+  return{zero,max,min,inf};
+}
+function findKeys(){
+  const out=[];
+  for(const row of rows){const q=row.f;if(!q||q.points)continue;
+    const found=[],put=(type,x,y,o)=>{if(!isFinite(x)||!isFinite(y))return;
+      x=Math.abs(x)<1e-6?0:x;y=Math.abs(y)<1e-6?0:y;
+      if(!found.some(k=>Math.hypot(k.x-x,k.y-y)*sc<2))found.push({row,type,x,y,...o})};
+    if(q.ex){
+      const from=polar?0:wx(0),to=polar?thetaMax():wx(W),F=features(q.ex,from,to);
+      const at=(type,t)=>{if(ax0!==null&&q===f&&t>ax0)return;const v=q.ex(t);
+        put(type,polar?v*Math.cos(t):t,polar?v*Math.sin(t):v,{t})};
+      for(const k of ['max','min'])F[k].forEach(t=>at(k,t));
+      if(polar){F.zero.forEach(t=>at('axis',t));for(let t=0;t<=to;t+=Math.PI/2)at('axis',t);
+        const d=1e-4,g2=t=>{const r=q.ex(t),p=(q.ex(t+d)-q.ex(t-d))/(2*d),s=(q.ex(t+d)-2*r+q.ex(t-d))/(d*d);return r*r+2*p*p-r*s};
+        features(g2,from+d,to-d).zero.forEach(t=>at('inf',t))}
+      else{F.inf.forEach(t=>at('inf',t));F.zero.forEach(t=>at('axis',t));if(from<=0&&to>=0)at('axis',0)}
+    }else{
+      const G=polar?(x,y)=>q.F((Math.atan2(y,x)+2*Math.PI)%(2*Math.PI),Math.hypot(x,y)):q.F;
+      for(const t of features(x=>G(x,0),wx(0),wx(W)).zero)put('axis',t,0);
+      for(const t of features(y=>G(0,y),wy(H),wy(0)).zero)put('axis',0,t);
+    }
+    out.push(...found.slice(0,60));
+  }
+  return out;
+}
+function drawKeys(ink){
+  keys=$('keyon').checked?findKeys():[];$('legend').hidden=!keys.length;
+  g.font='11px system-ui';g.textAlign='left';
+  for(const k of keys){const X=px(k.x),Y=py(k.y);if(X<-5||X>W+5||Y<-5||Y>H+5)continue;
+    g.fillStyle=KIND[k.type][1];g.strokeStyle=ink;g.lineWidth=1;g.beginPath();g.arc(X,Y,4.5,0,7);g.fill();g.stroke();
+    if(keys.length<=14&&!marks.some(m=>{const w=where(m);return w&&Math.hypot(px(w[0])-X,py(w[1])-Y)<6})){
+      g.fillStyle=ink;g.fillText('('+ +k.x.toFixed(3)+', '+ +k.y.toFixed(3)+')',X+7,Y+14)}}
+}
+// ---- undo and redo ----
+let past=[],future=[],now='',seen='',timer=0;
+const state=()=>JSON.stringify({mode,rows:rows.map(r=>({v:r.input.value,c:r.color})),
+  consts:Object.fromEntries(Object.entries(P).map(([k,c])=>[k,c.v])),marks:packMarks(marks)});
+function buttons(){$('undo').disabled=!past.length;$('redo').disabled=!future.length}
+function commit(){
+  clearTimeout(timer);const s=state();if(s===now)return;
+  if(now){past.push(now);if(past.length>100)past.shift();future=[]}
+  now=seen=s;buttons();
+}
+// called on every redraw; records a step once changes pause
+function watch(){if(!now)return;const s=state();if(s!==seen){seen=s;clearTimeout(timer);timer=setTimeout(commit,500)}}
+function travel(from,to){
+  commit();if(!from().length)return;
+  to().push(now);const s=from().pop(),kept=rows.map(r=>r.saved);
+  now=seen='';openGraph(JSON.parse(s));
+  rows.forEach((r,i)=>r.saved=kept[i]);
+  now=seen=state();clearTimeout(timer);buttons();
+}
+// ---- marked points: tap a curve to pin A, B, C…; tap a pin again to remove it ----
+let marks=[];
+const tag=i=>String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'');
+// where a mark is now; null once its curve has been edited away or not yet animated
+function where(m){
+  if(m.free)return(polar?'p':argand?'a':'c')===m.mode?[m.x,m.y]:null;
+  const r=m.row,q=r.f;if(!q||!rows.includes(r)||r.input.value!==m.src||(polar?'p':argand?'a':'c')!==m.mode)return null;
+  if(ax0!==null&&q===f&&q.ex&&m.t>ax0)return null;
+  if(!q.ex)return[m.x,m.y];
+  const v=q.ex(m.t);if(!isFinite(v))return null;
+  return polar?[v*Math.cos(m.t),v*Math.sin(m.t)]:[m.t,v];
+}
+function drawMarks(ink){
+  g.font='12px system-ui';g.textAlign='left';
+  for(const m of marks){const w=where(m);if(!w)continue;const X=px(w[0]),Y=py(w[1]);
+    if(X<-9||X>W+9||Y<-9||Y>H+9)continue;
+    const n=v=>+v.toFixed(3);
+    const at=polar?'(r = '+n(Math.hypot(...w))+', θ = '+n(m.t??(Math.atan2(w[1],w[0])+2*Math.PI)%(2*Math.PI))+')':argand?show(w):'('+n(w[0])+', '+n(w[1])+')';
+    const text=tag(m.i)+' '+at,wd=g.measureText(text).width+10,L=X+9+wd>W?X-9-wd:X+9,T=Y<28?Y+8:Y-26;
+    g.globalAlpha=.65;g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--paper')||'#fff';g.fillRect(L,T,wd,18);
+    g.fillStyle=ink;g.fillText(text,L+5,T+13);
+    g.beginPath();g.arc(X,Y,5,0,7);g.fill();g.globalAlpha=1;g.strokeStyle=m.row?m.row.color:ink;g.lineWidth=2;g.stroke()}
+}
+// nearest point of any curve within 12 pixels of the tap
+function pick(X,Y){
+  let best=null,d=12;
+  const take=(row,sx,sy,o)=>{const e=Math.hypot(sx-X,sy-Y);if(e<d){d=e;best={row,...o}}};
+  // closest position on the segment between two samples of y = f(x) or r = f(θ)
+  const along=(row,t0,p0,t1,p1,fn)=>{const dx=p1[0]-p0[0],dy=p1[1]-p0[1];if(Math.abs(dy)>H)return;
+    const k=Math.max(0,Math.min(1,((X-p0[0])*dx+(Y-p0[1])*dy)/(dx*dx+dy*dy||1)));
+    let t=t0+(t1-t0)*k;
+    if(!polar){const s=10**Math.floor(Math.log10(8/sc)),u=Math.round(t/s)*s;if(Math.abs(u-t)*sc<3&&Math.hypot(px(u)-X,py(fn(u))-Y)<12)t=+u.toFixed(10)}
+    const v=fn(t);if(!isFinite(v)||(ax0!==null&&row.f===f&&t>ax0))return;
+    take(row,...spot(t,v),{t})};
+  for(const k of keys){const e=Math.hypot(px(k.x)-X,py(k.y)-Y);
+    if(e<Math.min(d,10))return{row:k.row,...(k.t===undefined?{x:k.x,y:k.y}:{t:k.t})}}
+  for(const row of rows){const q=row.f;if(!q)continue;
+    if(q.points){for(const z of q.points())take(row,px(z[0]),py(z[1]),{x:z[0],y:z[1]});continue}
+    if(q.ex){const n=polar?8000:192,from=polar?0:wx(X-12),to=polar?thetaMax():wx(X+12);let t0,p0=null;
+      for(let i=0;i<=n;i++){const t=from+(to-from)*i/n,v=q.ex(t),p=isFinite(v)?spot(t,v):null;
+        if(p&&p0)along(row,t0,p0,t,p,q.ex);t0=t;p0=p}
+      continue}
+    // equation or inequality boundary: Newton steps from the tap onto F = 0
+    const F=polar?(x,y)=>q.F((Math.atan2(y,x)+2*Math.PI)%(2*Math.PI),Math.hypot(x,y)):q.F;
+    let x=wx(X),y=wy(Y);const h=.01/sc;
+    for(let k=0;k<20;k++){const v=F(x,y),gx=(F(x+h,y)-F(x-h,y))/(2*h),gy=(F(x,y+h)-F(x,y-h))/(2*h),n=gx*gx+gy*gy;
+      if(!v||!isFinite(v/n))break;x-=v*gx/n;y-=v*gy/n}
+    const v=F(x,y),slope=Math.hypot(F(x+h,y)-v,F(x,y+h)-v)/h;
+    if(Math.abs(v)<=(slope+1)/sc*.5)take(row,px(x),py(y),{x,y});
+  }
+  return best;
+}
+function addMark(o){let i=0;while(marks.some(m=>m.i===i))i++;marks.push({...o,i,mode:polar?'p':argand?'a':'c'})}
+function tapMark(X,Y){
+  const old=marks.findIndex(m=>{const w=where(m);return w&&Math.hypot(px(w[0])-X,py(w[1])-Y)<10});
+  if(old>=0)marks.splice(old,1);
+  else{const hit=pick(X,Y);
+    if(hit)addMark({...hit,src:hit.row.input.value});
+    else if(marks.some(where)){ // once a curve point is marked, any spot can be marked
+      const s=10**Math.floor(Math.log10(8/sc)),snap=v=>+(Math.round(v/s)*s).toFixed(10);
+      addMark({free:true,x:snap(wx(X)),y:snap(wy(Y))})}
+    else return}
+  $('clr').hidden=!marks.length;draw();
+}
+$('clr').onclick=()=>{marks=[];$('clr').hidden=true;draw()};
+// ---- function analysis ----
+(()=>{
+const N=v=>['n',v],X=['x'],isN=(a,v)=>a[0]==='n'&&(v===undefined||a[1]===v),key=JSON.stringify;
+const has=a=>a[0]==='x'||a.slice(1).some(b=>Array.isArray(b)&&has(b));
+function add(...l){const m=new Map();let c=0;
+  const put=a=>{if(a[0]==='+')return a.slice(1).forEach(put);if(isN(a))return c+=a[1];
+    let k=1,t=a;if(a[0]==='*'&&isN(a[1])){k=a[1][1];t=a.length>3?['*',...a.slice(2)]:a[2]}
+    const id=key(t),o=m.get(id);m.set(id,[(o?o[0]:0)+k,t])};
+  l.forEach(put);const out=[...m.values()].filter(o=>o[0]).map(([k,t])=>mul(N(k),t));
+  if(c)out.push(N(c));return out.length>1?['+',...out]:out[0]||N(0)}
+function mul(...l){const m=new Map();let c=1;
+  const put=a=>{if(a[0]==='*')return a.slice(1).forEach(put);if(isN(a))return c*=a[1];
+    const [b,e]=a[0]==='^'?[a[1],a[2]]:[a,N(1)],id=key(b),o=m.get(id);m.set(id,[b,o?add(o[1],e):e])};
+  l.forEach(put);if(!c)return N(0);
+  const out=[];for(const [b,e] of m.values()){const p=pow(b,e);if(isN(p))c*=p[1];else out.push(p)}
+  if(c!==1||!out.length)out.unshift(N(c));return out.length>1?['*',...out]:out[0]}
+function pow(a,b){if(isN(b,0))return N(1);if(isN(b,1))return a;if(isN(a,1))return a;
+  if(isN(a)&&isN(b)&&Number.isInteger(b[1]))return N(a[1]**b[1]);
+  if(a[0]==='^'&&isN(b)&&Number.isInteger(b[1]))return pow(a[1],mul(a[2],b));return['^',a,b]}
+const neg=a=>mul(N(-1),a),dv=(a,b)=>mul(a,pow(b,N(-1))),F1=(n,...a)=>n==='ln'&&a[0][0]==='c'&&a[0][1]==='e'?N(1):['f',n,...a];
+function parse(src){
+  const t=(src.toLowerCase().replace(/π/g,'pi').replace(/[−–]/g,'-').replace(/×/g,'*').replace(/÷/g,'/').match(TOK)||[]).filter(k=>k.trim());let i=0;
+  const sum=()=>{let a=term();while(t[i]==='+'||t[i]==='-'){const o=t[i++],b=term();a=['+',a,o==='+'?b:['*',N(-1),b]]}return a};
+  const term=()=>{let a=unary();for(;;){const k=t[i];if(k==='*'){i++;a=['*',a,unary()]}else if(k==='/'){i++;a=['*',a,['^',unary(),N(-1)]]}else if(k&&/^[\d.a-zθ(]/.test(k))a=['*',a,power()];else return a}};
+  const unary=()=>{if(t[i]==='-'){i++;return['*',N(-1),unary()]}if(t[i]==='+')i++;return power()};
+  const power=()=>{const a=atom();if(t[i]==='^'){i++;return['^',a,unary()]}return a};
+  const atom=()=>{const k=t[i++];if(/^\.?\d/.test(k))return N(+k);if(k==='x'||k==='u'||k==='θ'||k==='theta')return X;if(k==='pi'||k==='e')return['c',k];
+    if(k==='('){const a=sum();i++;return a}
+    if(Object.hasOwn(FN,k)){i++;const a=[sum()];while(t[i]===','){i++;a.push(sum())}i++;return F1(k,...a)}
+    if(P[k])return N(P[k].v);throw Error('unsupported symbol '+k)};
+  return sum()}
+const simp=a=>a[0]==='+'?add(...a.slice(1).map(simp)):a[0]==='*'?mul(...a.slice(1).map(simp)):a[0]==='^'?pow(simp(a[1]),simp(a[2])):a[0]==='f'?F1(a[1],...a.slice(2).map(simp)):a;
+function ev(a,x){switch(a[0]){case'n':return a[1];case'x':return x;case'c':return a[1]==='e'?Math.E:Math.PI;
+  case'+':return a.slice(1).reduce((s,b)=>s+ev(b,x),0);case'*':return a.slice(1).reduce((s,b)=>s*ev(b,x),1);
+  case'^':return Math.pow(ev(a[1],x),ev(a[2],x));default:return FN[a[1]](...a.slice(2).map(b=>ev(b,x)))}}
+const sub=(a,u)=>a[0]==='x'?u:a[0]==='+'?add(...a.slice(1).map(b=>sub(b,u))):a[0]==='*'?mul(...a.slice(1).map(b=>sub(b,u))):a[0]==='^'?pow(sub(a[1],u),sub(a[2],u)):a[0]==='f'?F1(a[1],...a.slice(2).map(b=>sub(b,u))):a;
+const tmpl=(s,u)=>sub(simp(parse(s)),u);
+const DER={sin:'cos(u)',cos:'-sin(u)',tan:'sec(u)^2',sec:'sec(u)tan(u)',csc:'-csc(u)cot(u)',cot:'-csc(u)^2',sinh:'cosh(u)',cosh:'sinh(u)',tanh:'sech(u)^2',sech:'-sech(u)tanh(u)',csch:'-csch(u)coth(u)',coth:'-csch(u)^2',
+asin:'(1-u^2)^(-0.5)',acos:'-(1-u^2)^(-0.5)',atan:'(1+u^2)^(-1)',acot:'-(1+u^2)^(-1)',asec:'(abs(u)sqrt(u^2-1))^(-1)',acsc:'-(abs(u)sqrt(u^2-1))^(-1)',asinh:'(u^2+1)^(-0.5)',acosh:'(u^2-1)^(-0.5)',atanh:'(1-u^2)^(-1)',acoth:'(1-u^2)^(-1)',asech:'-(u sqrt(1-u^2))^(-1)',acsch:'-(abs(u)sqrt(1+u^2))^(-1)',
+ln:'u^(-1)',exp:'exp(u)',sqrt:'0.5u^(-0.5)',cbrt:'cbrt(u)^(-2)/3',abs:'sign(u)',sign:'0',floor:'0',ceil:'0',round:'0'};
+function D(a){if(!has(a))return N(0);
+  if(a[0]==='x')return N(1);if(a[0]==='+')return add(...a.slice(1).map(D));
+  if(a[0]==='*')return add(...a.slice(1).map((b,i)=>mul(D(b),...a.slice(1).filter((_,j)=>j!==i))));
+  if(a[0]==='^'){const [,b,e]=a;return!has(e)?mul(e,pow(b,add(e,N(-1))),D(b)):mul(a,add(mul(D(e),F1('ln',b)),mul(e,D(b),pow(b,N(-1)))))}
+  const [,n,u,v]=a;
+  if(n==='log')return D(dv(F1('ln',u),F1('ln',v||N(10))));
+  if(n==='root')return D(pow(u,pow(v,N(-1))));
+  return mul(tmpl(DER[n],u),D(u))}
+const INT={sin:'-cos(u)',cos:'sin(u)',tan:'-ln(abs(cos(u)))',cot:'ln(abs(sin(u)))',sec:'ln(abs(sec(u)+tan(u)))',csc:'-ln(abs(csc(u)+cot(u)))',sinh:'cosh(u)',cosh:'sinh(u)',tanh:'ln(cosh(u))',exp:'exp(u)',ln:'u ln(u)-u',sqrt:'2u^1.5/3',cbrt:'0.75u cbrt(u)',abs:'u abs(u)/2',asin:'u asin(u)+sqrt(1-u^2)',acos:'u acos(u)-sqrt(1-u^2)',atan:'u atan(u)-ln(1+u^2)/2'};
+const PTS=[.137,.419,.733,1.291,2.417,-.357,-1.83,3.77];
+const same=(a,b)=>{let n=0;for(const x of PTS){const p=ev(a,x),q=ev(b,x);if(!isFinite(p)||!isFinite(q))continue;if(Math.abs(p-q)>1e-6*(1+Math.abs(q)))return false;n++}return n>0};
+const slope=u=>{const d=D(u);return!has(d)&&ev(d,0)?d:null};
+// antiderivative of one factor with respect to its inner expression u
+function outer(f){
+  if(f[0]==='f')return INT[f[1]]&&[f[2],tmpl(INT[f[1]],X)];
+  if(f[0]==='^'&&!has(f[2])){const [,b,e]=f,n=ev(e,0);
+    if(n===2&&b[0]==='f'&&(b[1]==='sec'||b[1]==='csc'))return[b[2],tmpl(b[1]==='sec'?'tan(u)':'-cot(u)',X)];
+    return[b,n===-1?F1('ln',F1('abs',X)):dv(pow(X,N(n+1)),N(n+1))]}
+  if(f[0]==='^'&&!has(f[1]))return[f[2],dv(pow(f[1],X),F1('ln',f[1]))];
+  return[f,dv(pow(X,N(2)),N(2))]}
+function I(a,depth=0){
+  if(depth>6)return null;if(!has(a))return mul(a,X);if(a[0]==='x')return dv(pow(X,N(2)),N(2));
+  if(a[0]==='+'){const p=a.slice(1).map(b=>I(b,depth+1));return p.every(Boolean)?add(...p):null}
+  const all=a[0]==='*'?a.slice(1):[a],k=all.filter(b=>!has(b)),f=all.filter(has);
+  if(k.length){const r=I(mul(...f),depth+1);return r&&mul(...k,r)}
+  if(f.length===1){const g=f[0];
+    if(g[0]==='^'&&g[1][0]==='+'){const [,b,e]=g,c=ev(b,0),q=(ev(b,1)+ev(b,-1))/2-c,n=ev(e,0);
+      if(q&&same(b,add(mul(N(q),pow(X,N(2))),N(c)))){
+        if(n===-1&&q*c>0)return mul(N(Math.sign(c)/Math.sqrt(q*c)),F1('atan',mul(N(Math.sqrt(q/c)),X)));
+        if(n===-.5&&c>0&&q<0)return mul(N(1/Math.sqrt(-q)),F1('asin',mul(N(Math.sqrt(-q/c)),X)))}
+      if(Number.isInteger(n)&&n>1&&n<6&&!slope(b)){let p=[N(1)];for(let i=0;i<n;i++)p=p.flatMap(s=>b.slice(1).map(t=>mul(s,t)));return I(add(...p),depth+1)}}}
+  for(const g of f){const o=outer(g);if(!o)continue;const [u,G]=o,du=D(u),rest=mul(...f.filter(h=>h!==g));
+    if(isN(du,0))continue;const q=dv(rest,du),c=PTS.map(x=>ev(q,x)).find(isFinite);
+    if(c!==undefined&&same(q,N(c)))return mul(N(c),sub(G,u))}
+  const s=f.find(g=>g[0]==='+');
+  if(s&&f.length>1){const r=I(add(...s.slice(1).map(t=>mul(t,...f.filter(h=>h!==s)))),depth+1);if(r)return r}
+  if(f.length===2){const isP=g=>g[0]==='x'||g[0]==='^'&&g[1][0]==='x'&&isN(g[2])&&g[2][1]>0,p=f.find(isP),g=f.find(h=>h!==p);
+    if(p){const n=p[0]==='x'?1:p[2][1];
+      if(g[0]==='f'&&g[1]==='ln'&&g[2][0]==='x')return mul(pow(X,N(n+1)),N(1/(n+1)),add(g,N(-1/(n+1))));
+      if(Number.isInteger(n)){const G=I(g,depth+1),r=G&&I(mul(D(p),G),depth+1);return r&&add(mul(p,G),neg(r))}}}
+  return null}
+// ---- printing ----
+function nice(v){if(!isFinite(v))return v>0?'∞':v<0?'−∞':'undefined';if(Math.abs(v)<1e-7)return'0';
+  for(const [u,s] of [[1,''],[Math.PI,'π']])for(let q=1;q<=12;q++){const p=Math.round(v/u*q);if(p&&Math.abs(v/u-p/q)<1e-7*(s?1:Math.max(1,Math.abs(v)))){
+    return(p<0?'−':'')+(s&&Math.abs(p)===1?'':Math.abs(p))+s+(q>1?'/'+q:'')}}
+  return String(+v.toFixed(4)).replace('-','−')}
+function str(a,x='x',lv=0){const w=(s,l)=>lv>l?'('+s+')':s;
+  switch(a[0]){case'n':{const s=nice(a[1]);return w(s,s.includes('/')||a[1]<0?1:9)}case'x':return x;case'c':return a[1]==='e'?'e':'π';
+  case'+':return w(a.slice(1).map(b=>str(b,x,1)).join(' + ').replace(/\+ −/g,'− '),1);
+  case'*':{let c=1;const top=[],bot=[];for(const b of a.slice(1)){if(isN(b))c=b[1];else if(b[0]==='^'&&isN(b[2])&&b[2][1]<0)bot.push(str(pow(b[1],N(-b[2][1])),x,3));else top.push(str(b,x,2))}
+    for(let q=1;q<=12;q++)if(Math.abs(c*q-Math.round(c*q))<1e-9){if(q>1)bot.unshift(String(q));c=Math.round(c*q);break}
+    if(Math.abs(c)!==1||!top.length)top.unshift(nice(Math.abs(c)));
+    const s=(c<0?'−':'')+top.join('·')+(bot.length?'/'+(bot.length>1?'('+bot.join('·')+')':bot[0]):'');return w(s,bot.length||c<0?1:2)}
+  case'^':if(isN(a[2])&&a[2][1]<0)return str(['*',a],x,lv);if(isN(a[2],.5))return'sqrt('+str(a[1],x)+')';return w(str(a[1],x,4)+'^'+str(a[2],x,4),3);
+  default:return a[1]+'('+a.slice(2).map(b=>str(b,x)).join(', ')+')'}}
+// ---- numeric study ----
+const GRID=[...new Set([...Array.from({length:4001},(_,i)=>(i-2000)/100),...Array.from({length:801},(_,i)=>Math.sinh((i-400)*.019))])].sort((a,b)=>a-b);
+function bisect(test,l,r){const s=test(l);for(let i=0;i<60;i++){const m=(l+r)/2;if(test(m)===s)l=m;else r=m}return(l+r)/2}
+const snapv=v=>{const s=Math.round(v*1e6)/1e6;if(Math.abs(s-v)<1e-7)return s;const p=Math.round(v/Math.PI*12)*Math.PI/12;return Math.abs(p-v)<1e-7?p:v};
+function zerosOf(h,pts,exact){const out=[];let a=null,p;for(const q of pts){const b=h(q);if(!isFinite(b)){a=null;continue}
+    if(Math.abs(b)<1e-12){if(exact&&b===0&&Math.abs(q)<30)out.push(q);continue}
+    if(a!==null&&a*b<0)out.push(snapv(bisect(t=>h(t)>0,p,q)));a=b;p=q}return out}
+function poles(a,pts,out=[]){
+  if(a[0]==='^'&&!has(a[2])&&ev(a[2],0)<0&&has(a[1]))out.push(...zerosOf(t=>ev(a[1],t),pts,true));
+  if(a[0]==='f'){const n=a[1],u=a[2],z=g=>out.push(...zerosOf(t=>g(ev(u,t)),pts,true));
+    if(/^(tan|sec)$/.test(n))z(Math.cos);if(/^(cot|csc)$/.test(n))z(Math.sin);if(/^(ln|log|coth|csch)$/.test(n))z(v=>v)}
+  a.slice(1).forEach(b=>Array.isArray(b)&&poles(b,pts,out));return out}
+function limit(fn,pts){const [a,b,c]=pts.map(fn),d=b-a,e=c-b;
+  if(!isFinite(c))return c;if(Math.abs(e)<1e-7*(1+Math.abs(c)))return c;
+  const r=e/d;if(Math.abs(r)<.5){const v=c+e*r/(1-r);return Math.abs(v)<1e-4?0:v}
+  return Math.abs(c)>Math.abs(a)?Math.sign(e)*Infinity:NaN}
+const side=(fn,c,s)=>{const h=Math.max(1,Math.abs(c));return limit(fn,[1e-4,1e-7,1e-10].map(d=>c+s*d*h))};
+const atInf=(fn,s)=>limit(fn,[1e3,1e6,1e9].map(v=>s*v));
+function period(a){const c=[];(function walk(b){if(b[0]==='f'&&/^(sin|cos|tan|sec|csc|cot)$/.test(b[1])){const d=slope(b[2]);if(d){const k=Math.abs(ev(d,0));c.push(Math.PI/k,2*Math.PI/k)}}b.slice(1).forEach(e=>Array.isArray(e)&&walk(e))})(a);
+  if(!c.length)return 0;const m=Math.max(...c);
+  return[...c,2*m,3*m].sort((p,q)=>p-q).find(T=>PTS.every(x=>{const p=ev(a,x),q=ev(a,x+T);return!isFinite(p)||Math.abs(p-q)<1e-6*(1+Math.abs(p))}))||0}
+function study(raw,lim){
+  const f=t=>{if(lim&&!lim.pass('x',t))return NaN;const v=ev(raw,t);return!lim||lim.pass('y',v)?v:NaN},e=simp(raw),d1=D(e),d2=D(d1),T=lim?.tests.length?0:period(raw),g1=t=>ev(d1,t),g2=t=>ev(d2,t);
+  const span=(from,len)=>Array.from({length:2401},(_,i)=>from+len*i/2400);
+  const fin=t=>{const v=f(t);return isFinite(v)||Math.abs(t)>30&&!isNaN(v)};
+  let lo=-Infinity;
+  if(T){const p=span(-T/2+.000137*T,T);lo=poles(raw,p).sort((a,b)=>a-b)[0]??zerosOf(g1,p)[0]??p[0]}
+  const pts=T?span(lo+1e-9,T-2e-9):GRID,hi=T?lo+T:Infinity,start=lo;
+  const sing=poles(raw,pts).filter(v=>!T||v>lo+1e-6&&v<hi-1e-6);
+  if(T&&!isFinite(f(lo))||T&&Math.abs(f(lo))>1e12)sing.push(lo,hi);
+  // domain
+  const cuts=[...sing];for(let i=1;i<pts.length;i++)if(fin(pts[i])!==fin(pts[i-1]))cuts.push(snapv(bisect(fin,pts[i-1],pts[i])));
+  const edges=[start,...[...cuts].filter(v=>v>start+1e-6&&v<hi-1e-6).sort((a,b)=>a-b).filter((v,i,l)=>!i||v-l[i-1]>1e-6),hi],dom=[];
+  const probe=(l,r)=>isFinite(l)?isFinite(r)?(l+r)/2:l+1:isFinite(r)?r-1:0;
+  for(let i=1;i<edges.length;i++){const l=edges[i-1],r=edges[i];if(!fin(probe(l,r)))continue;
+    const closed=v=>isFinite(v)&&!sing.some(s=>Math.abs(s-v)<1e-6)&&fin(v);dom.push({l,r,lc:closed(l),rc:closed(r)})}
+  // monotonic pieces, extrema and inflections
+  const uniq=l=>l.filter((v,i)=>!i||v-l[i-1]>1e-6),c1=uniq(zerosOf(g1,pts)),c2=uniq(zerosOf(g2,pts)),mono=[],max=[],min=[],inf=[],rng=[];
+  const sign=(g,l,r)=>{for(const k of [.5,.31,.77]){const t=isFinite(l)&&isFinite(r)?l+(r-l)*k:isFinite(l)?l+k*2:isFinite(r)?r-k*2:k,v=g(t);if(Math.abs(v)>1e-12)return Math.sign(v)}return 0};
+  for(const p of dom){const cut=[p.l,...c1.filter(v=>v>p.l+1e-7&&v<p.r-1e-7),p.r];let prev=null;
+    for(let i=1;i<cut.length;i++){const l=cut[i-1],r=cut[i],s=sign(g1,l,r);
+      if(prev!==null&&prev!==s&&prev&&s)(prev>0?max:min).push(l);
+      if(prev===s)mono[mono.length-1].r=r;else mono.push({l,r,s});prev=s;
+      const end=(v,c,dir)=>!isFinite(v)?[atInf(f,-dir),false]:c?[f(v),true]:[side(f,v,dir),false];
+      const A=end(l,i>1||p.lc,1),B=end(r,i<cut.length-1||p.rc,-1);
+      if(!s){const v=f(probe(l,r));rng.push([v,v,true,true])}else{const [m,n]=A[0]<=B[0]?[A,B]:[B,A];rng.push([m[0],n[0],m[1],n[1]])}}
+    const cv=[p.l,...c2.filter(v=>v>p.l+1e-7&&v<p.r-1e-7),p.r];
+    for(let i=1;i<cv.length-1;i++){const a=sign(g2,cv[i-1],cv[i]),b=sign(g2,cv[i],cv[i+1]);if(a*b<0)inf.push(cv[i])}}
+  if(T&&mono.length>1&&fin(lo)&&!sing.includes(lo)){const a=mono[mono.length-1].s,b=mono[0].s;if(a*b<0)(a>0?max:min).push(lo)}
+  rng.sort((a,b)=>a[0]-b[0]);const range=[];
+  for(const [a,b,ac,bc] of rng){const q=range[range.length-1],eq=q&&Math.abs(a-q[1])<1e-6;
+    if(q&&(a<q[1]-1e-6||eq&&(ac||q[3]))){if(Math.abs(a-q[0])<1e-6)q[2]=q[2]||ac;if(Math.abs(b-q[1])<1e-6)q[3]=q[3]||bc;else if(b>q[1]){q[1]=b;q[3]=bc}}else range.push([a,b,ac,bc])}
+  // asymptotes
+  const asy=new Set();
+  for(const c of edges.filter(v=>isFinite(v)&&(!T||v<hi-1e-6)))if([-1,1].some(s=>Math.abs(side(f,c,s))===Infinity))asy.add('x = '+nice(c)+(T?' + '+nice(T)+'k':'')+' (vertical)');
+  const line=!has(d2)&&isN(d2,0)&&!sing.length;
+  if(!T&&!line)for(const s of [1,-1]){if(!dom.some(p=>s>0?p.r===Infinity:p.l===-Infinity))continue;
+    let m=atInf(t=>f(t)/t,s);if(!isFinite(m))continue;m=Math.abs(m)<1e-5?0:snapv(m);
+    let b=atInf(t=>f(t)-m*t,s);if(!isFinite(b))continue;b=Math.abs(b)<1e-4?0:snapv(b);
+    asy.add('y = '+str(add(mul(N(m),X),N(b)))+(m?' (oblique)':' (horizontal)'))}
+  let F=I(e);if(F&&!same(D(F),e))F=null;
+  return{f,e,d1,d2,T,dom,mono,max,min,inf,range,asy:[...asy],F,line}}
+// ---- the analysis page ----
+function report(src){
+  const lim=limits(src),full=src;src=lim.body;
+  const s=src.toLowerCase().replace(/\s/g,'').replace(/^y=|=y$/,''),out=[];
+  if(/[<>=≤≥]|y/.test(s)){
+    const swap=(a,b)=>src.replace(/(?<![a-z])x(?![a-z])|(?<![a-z])y(?![a-z])/gi,m=>m.toLowerCase()==='x'?a:b);
+    return[['Note','Calculus results need the form y = f(x). This one is an equation or inequality, so only its other forms are listed.'],
+      ['Polar equation',swap('(r cos(θ))','(r sin(θ))')],['Complex equation',swap('re(z)','im(z)')]]}
+  const raw=parse(s),a=study(raw,lim),kT=a.T?' + '+nice(a.T)+'k':'';
+  const iv=(l,r,lc,rc)=>(lc?'[':'(')+nice(l)+', '+nice(r)+(rc?']':')');
+  const pt=l=>l.length?l.map(x=>'('+nice(x)+kT+', '+nice(a.f(x))+')').join(',  '):'None';
+  const step=/(floor|ceil|round|sign)\(/.test(s);
+  out.push(['Domain',!a.dom.length?'No real values found':a.T&&a.dom.length===1&&a.dom[0].r-a.dom[0].l>a.T-1e-6&&!a.asy.some(t=>t.includes('vertical'))?'All real numbers':a.dom.map(p=>iv(p.l,p.r,p.lc,p.rc)).join(' ∪ ')+(a.T?', repeating every '+nice(a.T):'')]);
+  out.push(['Range',step?'Step function: not computed':a.range.map(([l,r,lc,rc])=>l===r?'{'+nice(l)+'}':iv(l,r,lc,rc)).join(' ∪ ')||'None']);
+  out.push(['First derivative',"f′(x) = "+str(a.d1)],['Second derivative',"f″(x) = "+str(a.d2)]);
+  out.push(['Indefinite integral',a.F?'∫ f(x) dx = '+str(a.F)+' + C':'No antiderivative found by this tool (one may not exist in elementary form).']);
+  out.push(['Monotonicity',step?'Step function: not computed':a.mono.map(m=>(m.s>0?'Increasing':m.s<0?'Decreasing':'Constant')+' on '+iv(m.l,m.r,false,false)+kT).join('\n')||'None']);
+  out.push(['Local maxima',step?'Not computed':pt(a.max)],['Local minima',step?'Not computed':pt(a.min)],['Inflection points',step?'Not computed':pt(a.inf)]);
+  out.push(['Asymptotes',a.line?'None (the graph is itself a straight line)':a.asy.join('\n')||'None']);
+  const sw=v=>str(a.e,v).replace(/·/g,'*'),m=ev(a.d1,0),c=a.f(0);
+  let polar='r sin(θ) = '+sw('(r cos(θ))');
+  if(a.line)polar+='\nSolved: r = '+nice(c)+' / (sin(θ) − ('+nice(m)+')·cos(θ))';
+  out.push(['Polar equation',polar],['Complex equation','im(z) = '+sw('re(z)')+'\nwhere re(z) = (z + z̄)/2 and im(z) = (z − z̄)/(2i)']);
+  if(a.T)out.push(['Period',nice(a.T)+' (k is any integer)']);
+  else out.push(['Note','Points and limits are found numerically, searching x from −1000 to 1000.']);
+  return out}
+// ---- analysis in polar coordinates and on the Argand plane ----
+const span2=(l,r,a,b)=>(a?'[':'(')+nice(l)+', '+nice(r)+(b?']':')');
+function polarReport(src){
+  const lim=limits(src);src=lim.body;
+  const s=src.toLowerCase().replace(/\s/g,'').replace(/^r=|=r$/,'');
+  if(/[<>=≤≥]|(?<![a-z])r(?![a-z])/.test(s))return[['Note','Calculus results need the form r = f(θ). This is an equation or inequality, so only its other form is listed.'],
+    ['Complex equation',src.replace(/(?<![a-z])r(?![a-z])/g,'abs(z)').replace(/θ|theta/g,'arg(z)')]];
+  const raw=parse(s),a=study(raw,lim),f=a.f,T=a.T,k=T?' + '+nice(T)+'k':'',w=v=>str(v,'θ').replace(/·/g,'*');
+  const g1=t=>ev(a.d1,t),g2=t=>ev(a.d2,t),end=T||4*Math.PI,pts=Array.from({length:4001},(_,i)=>.000123+end*i/4000);
+  const bend=zerosOf(t=>f(t)**2+2*g1(t)**2-f(t)*g2(t),pts);
+  const list=l=>l.length?l.map(t=>'θ = '+nice(t)+k+', r = '+nice(f(t))).join('\n'):'None';
+  const lines=new Set();
+  for(const p of a.dom)for(const t of [p.l,p.r])if(isFinite(t))for(const d of [1e-6,-1e-6])if(Math.abs(f(t+d))>1e4){
+    let q=f(t+d)*Math.sin(d);if(Math.abs(q)<1e4){q=Math.abs(q)<1e-4?0:+q.toFixed(4);lines.add('r*sin(θ − '+nice(t)+') = '+nice(q))}}
+  const same=m=>PTS.every(t=>{const p=f(t),q=f(m(t));return!isFinite(p)||Math.abs(p-q)<1e-7*(1+Math.abs(p))});
+  const sym=[same(t=>-t)&&'the x-axis (polar axis)',same(t=>Math.PI-t)&&'the y-axis',same(t=>t+Math.PI)&&'the origin'].filter(Boolean);
+  const area=integrate(t=>(f(t)||0)**2/2,0,2*Math.PI);
+  const simple=!/(sin|cos|tan|sec|csc|cot)\((?!(θ|theta)\))/.test(s)&&!/(θ|theta)/.test(s.replace(/(sin|cos|tan|sec|csc|cot)\((θ|theta)\)/g,''));
+  const R='sqrt(x^2+y^2)';
+  const cart=simple?R+' = '+w(a.e).replace(/(sin|cos|tan|sec|csc|cot)\(θ\)/g,(m,n)=>({sin:'(y/'+R+')',cos:'(x/'+R+')',tan:'(y/x)',cot:'(x/y)',sec:'('+R+'/x)',csc:'('+R+'/y)'})[n])
+    :'Put r = sqrt(x^2 + y^2) and θ = arg(x + iy) into r = '+w(a.e);
+  return[['Domain (θ)',T&&a.dom.length===1&&a.dom[0].r-a.dom[0].l>T-1e-6&&!lines.size?'All real θ (r repeats every '+nice(T)+')':a.dom.map(p=>span2(p.l,p.r,p.lc,p.rc)).join(' ∪ ')+(T?', repeating every '+nice(T):'')||'None'],
+    ['Range (r)',a.range.map(([l,r,p,q])=>l===r?'{'+nice(l)+'}':span2(l,r,p,q)).join(' ∪ ')||'None'],
+    ['First derivative','dr/dθ = '+w(a.d1)],['Second derivative','d²r/dθ² = '+w(a.d2)],
+    ['Indefinite integral',a.F?'∫ r dθ = '+w(a.F)+' + C':'No antiderivative found by this tool.'],
+    ['Area swept, θ from 0 to 2π',isFinite(area)?'½∫r² dθ = '+nice(area):'Not finite'],
+    ['Monotonicity of r',a.mono.map(m=>(m.s>0?'Increasing':m.s<0?'Decreasing':'Constant')+' on '+span2(m.l,m.r)+k).join('\n')],
+    ['Maxima of r',list(a.max)],['Minima of r',list(a.min)],['Inflection points',list(bend)],['Asymptotes',[...lines].join('\n')||'None found'],
+    ['Symmetry',sym.length?'About '+sym.join(', '):'None detected'],['Period',T?nice(T):'Not periodic'],
+    ['Cartesian equation',cart],['Complex equation','abs(z) = '+w(a.e).replace(/θ/g,'arg(z)')+'\n(matches where r ≥ 0)']]
+}
+// eigenvector of the smallest eigenvalue of a symmetric matrix (Jacobi rotations)
+function smallest(A){
+  const n=A.length,V=A.map((r,i)=>r.map((_,j)=>+(i===j)));
+  for(let it=0;it<60;it++)for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){if(Math.abs(A[p][q])<1e-13)continue;
+    const th=.5*Math.atan2(2*A[p][q],A[q][q]-A[p][p]),c=Math.cos(th),s=Math.sin(th);
+    for(let k=0;k<n;k++){const x=A[k][p],y=A[k][q];A[k][p]=c*x-s*y;A[k][q]=s*x+c*y;const u=V[k][p],v=V[k][q];V[k][p]=c*u-s*v;V[k][q]=s*u+c*v}
+    for(let k=0;k<n;k++){const x=A[p][k],y=A[q][k];A[p][k]=c*x-s*y;A[q][k]=s*x+c*y}}
+  let m=0;for(let i=1;i<n;i++)if(A[i][i]<A[m][m])m=i;return V.map(r=>r[m]);
+}
+// coefficients of the given terms that vanish on every point, or null
+function fitTerms(pts,terms){
+  const rows=pts.map(([x,y])=>{const v=terms(x,y),n=Math.hypot(...v);return v.map(t=>t/n)});
+  const c=smallest(rows[0].map((_,i)=>rows[0].map((_,j)=>rows.reduce((s,r)=>s+r[i]*r[j],0))));
+  return rows.every(r=>Math.abs(r.reduce((s,v,i)=>s+v*c[i],0))<1e-6)?c:null;
+}
+const tidy=v=>Math.abs(v)<1e-7?0:+v.toFixed(6);
+const terms=(c,names)=>c.map((v,i)=>[tidy(v),names[i]]).filter(t=>t[0]).map(([v,n],i)=>(v<0?(i?' - ':'-'):i?' + ':'')+(Math.abs(v)===1&&n?n:Math.abs(v)+(n?'*'+n:''))).join('')||'0';
+function argandReport(row){
+  const q=row.f,src=row.input.value;
+  if(q.points){const z=q.points().filter(p=>isFinite(mod(p)));
+    return[['Number of points',String(z.length)],...z.map((p,i)=>['Point '+(i+1),show(p)+'\n|z| = '+nice(mod(p))+',  arg z = '+nice(arg(p))+'\nPolar form: '+nice(mod(p))+'·e^(i·('+nice(arg(p))+'))']),
+      ['Sum',show(z.reduce((s,p)=>[s[0]+p[0],s[1]+p[1]],[0,0]))],['Note','Single points have no derivative, integral or asymptotes.']]}
+  const pts=[];
+  for(let i=-80;i<=80;i++)for(const flip of [false,true]){const u=i/4+.0137,h=t=>flip?q.F(t,u):q.F(u,t);
+    let p=-20.0071,a=h(p);for(let j=1;j<=640;j++){const t=-20.0071+j/16,b=h(t);
+      if(a*b<0){const m=bisect(v=>h(v)*a>0,p,t);if(Math.abs(h(m))<1e-6)pts.push(flip?[m,u]:[u,m])}else if(b===0)pts.push(flip?[t,u]:[u,t]);p=t;a=b}}
+  const out=[['Complex equation',src]];
+  if(q.op!=='=')out.push(['Region','An inequality: the results below describe its boundary.']);
+  if(pts.length<6)return[...out,['Note','No boundary curve was found for x and y between −20 and 20.']];
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const end=(v,lim)=>Math.abs(v)>19.5?(lim<0?'−∞':'∞'):nice(+v.toFixed(2));
+  const extent=[['Horizontal extent (Re z)',end(x0,-1)+' to '+end(x1,1)],['Vertical extent (Im z)',end(y0,-1)+' to '+end(y1,1)]];
+  let shape,cart,branches=[],part=false;
+  const L=fitTerms(pts,(x,y)=>[x,y,1]);
+  if(L){const [a,b,c]=L;
+    if(Math.abs(b)<1e-7){cart='x = '+tidy(-c/a);shape='Vertical line or part of one'}
+    else{const m=tidy(-a/b),k=tidy(-c/b);cart='y = '+terms([m,k],['x','']);branches=[['',cart.slice(4)]];
+      const onEdge=p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))>19,along=[...pts].sort((p,r)=>p[0]-r[0]);
+      part=!onEdge(along[0])||!onEdge(along[along.length-1]);
+      shape=part?'Ray or segment (only part of a line)':'Straight line'}
+    if(Math.abs(b)<1e-7)part=!ys.some(v=>v>19)||!ys.some(v=>v<-19);
+    if(part)shape='Ray or segment (only part of a line)';
+  }else{
+    const C=fitTerms(pts,(x,y)=>[x*x,x*y,y*y,x,y,1]);
+    if(!C)return[...out,['Shape','A general curve (not a line or conic)'],...extent,['Note','Calculus results are given only for lines and conics.']];
+    const lead=Math.abs(C[0])>1e-7?C[0]:Math.abs(C[2])>1e-7?C[2]:C[1],[A,B,D,E,F,G]=C.map(v=>tidy(v/lead)),disc=B*B-4*A*D;
+    cart=terms([A,B,D,E,F,G],['x^2','x*y','y^2','x','y',''])+' = 0';
+    if(!B&&Math.abs(A-D)<1e-6){const h=tidy(-E/(2*A)),k=tidy(-F/(2*A)),r=Math.sqrt(h*h+k*k-G/A);shape='Circle, centre '+show([h,k])+', radius '+nice(r)}
+    else shape=Math.abs(disc)<1e-6?'Parabola':disc<0?'Ellipse':'Hyperbola';
+    if(D){const root='sqrt(('+terms([B,F],['x',''])+')^2 - 4*('+D+')*('+terms([A,E,G],['x^2','x',''])+'))';
+      branches=[['Upper: ','+'],['Lower: ','-']].map(([n,sg])=>[n,'(-('+terms([B,F],['x',''])+') '+(D<0?(sg==='+'?'-':'+'):sg)+' '+root+')/('+2*D+')'])}
+    else if(B||F)branches=[['','-('+terms([A,E,G],['x^2','x',''])+')/('+terms([B,F],['x',''])+')']];
+  }
+  const polar=cart.replace(/x\*y/g,'x * y').replace(/\bx\b/g,'(r*cos(θ))').replace(/\by\b/g,'(r*sin(θ))');
+  out.push(['Shape',shape],['Cartesian equation',cart],['Polar equation',polar],...extent);
+  if(part)out.push(['Note','The graph is only the part of this line within the extents above. The results below describe the whole line.']);
+  for(const [name,expr] of branches){
+    try{for(const [k,v] of report(expr))if(!/equation|Note|Period/.test(k))out.push([name+k,v])}catch(e){out.push([name+'Calculus','Could not be worked out: '+e.message])}}
+  return out;
+}
+const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
+function openAnalysis(){
+  stop();tstop();$('menu').hidden=true;$('mbtn').setAttribute('aria-expanded',false);
+  const list=rows.filter(r=>r.input.value.trim());
+  $('alist').replaceChildren(...(list.length?list.map(r=>{const card=el('section',''),h=el('h2',r.input.value),dl=el('dl','');h.style.borderColor=r.color;card.append(h,dl);
+    try{if(!r.f)throw Error('check the formula');for(const [k,v] of argand?argandReport(r):polar?polarReport(r.input.value):report(r.input.value)){const item=el('div','','item');item.append(el('dt',k),el('dd',v));dl.append(item)}}catch(e){dl.append(el('dt','Cannot analyse'),el('dd',e.message))}
+    return card}):[el('p','Type a function first, then open the analysis again.')]));
+  $('apage').hidden=false;$('apage').scrollTop=0;$('aback').focus()}
+$('man').onclick=openAnalysis;$('aback').onclick=()=>{$('apage').hidden=true};
+})();
+pad();home();plot();
+// ---- profile and saved graphs (kept in this browser) ----
+const STORE='graph-calculator-profile',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let me={name:'',id:'',theme:'system',contrast:'normal',graphs:[]},kept=true;
+try{Object.assign(me,JSON.parse(localStorage.getItem(STORE))||{})}catch(e){kept=false}
+if(!me.id)me.id='GC'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>ABC[n%32]).join('');
+function keep(){try{localStorage.setItem(STORE,JSON.stringify(me));kept=true}catch(e){kept=false}$('pnote').hidden=kept}
+const dark=matchMedia('(prefers-color-scheme: dark)');
+function look(){
+  const d=document.documentElement,t=me.theme,pal=!['system','light','dark'].includes(t);
+  if(t==='system')d.removeAttribute('data-theme');else d.dataset.theme=pal?'light':t;
+  d.dataset.palette=pal?t:'';
+  d.dataset.contrast=me.contrast==='high'?(t==='dark'||t==='system'&&dark.matches?'high-dark':'high-light'):'';
+  draw();
+}
+dark.addEventListener('change',look);
+const snapshot=()=>({mode:polar?'polar':argand?'argand':'cart',rows:rows.map(r=>({v:r.input.value,c:r.color})),
+  consts:Object.fromEntries(Object.entries(P).map(([k,c])=>[k,c.v])),view:[cx,cy,sc],
+  marks:packMarks(marks.filter(m=>(polar?'p':argand?'a':'c')===m.mode&&(m.free||rows.includes(m.row)&&m.row.input.value===m.src)))});
+function saveGraph(){
+  $('menu').hidden=true;$('mbtn').setAttribute('aria-expanded',false);
+  if(!rows.some(r=>r.input.value.trim())){$('msg').textContent='Type a function before saving.';return}
+  let n=me.graphs.length+1;while(me.graphs.some(s=>s.name==='Graph '+n))n++;
+  me.graphs.push({...snapshot(),name:'Graph '+n,pub:false});keep();
+  $('msg').textContent=kept?'Saved as “Graph '+n+'”. Find it in Your profile.':'Saved for this visit only: this browser is blocking storage.';
+}
+function openGraph(s){
+  stop();tstop();setMode(s.mode);marks=[];$('clr').hidden=true;
+  for(const r of rows.splice(0))r.el.remove();
+  for(const o of s.rows){addRow(o.v);const r=rows[rows.length-1];
+    if(Object.values(COLORS).includes(o.c)){r.color=o.c;r.el.querySelector('.dot').style.setProperty('background',o.c,'important')}}
+  plot();
+  for(const [k,v] of Object.entries(s.consts||{}))if(Object.hasOwn(P,k)&&isFinite(v)){const c=P[k];c.v=+v;c.min=Math.min(c.min,v);c.max=Math.max(c.max,v)}
+  shown='';plot();
+  const [x,y,z]=s.view||[];if([x,y,z].every(Number.isFinite)&&z>0){cx=x;cy=y;sc=z}
+  marks=unpackMarks(s.marks);$('clr').hidden=!marks.length;
+  draw();
+}
+const encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(s))));
+function decode(code){
+  const s=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.trim()),c=>c.charCodeAt(0))));
+  if(!['cart','polar','argand'].includes(s.mode)||!Array.isArray(s.rows)||!s.rows.length||s.rows.length>20||!s.rows.every(r=>typeof r.v==='string'))throw Error();
+  return s;
+}
+const make=(tag,props)=>Object.assign(document.createElement(tag),props);
+function listGraphs(){
+  $('glist').replaceChildren(...(me.graphs.length?me.graphs.map((s,i)=>{
+    const card=make('div',{className:'saved'}),name=make('input',{value:s.name,className:'pt'}),
+      text=make('small',{textContent:s.rows.map(r=>r.v).filter(Boolean).join(';  ')}),
+      vis=make('select',{}),open=make('button',{textContent:'Open'}),share=make('button',{textContent:'Copy share code',hidden:!s.pub}),
+      del=make('button',{textContent:'Delete'}),code=make('input',{className:'pt',readOnly:true,hidden:true});
+    name.setAttribute('aria-label','Graph name');vis.setAttribute('aria-label','Visibility');code.setAttribute('aria-label','Share code');
+    vis.append(new Option('Private',''),new Option('Public','1'));vis.value=s.pub?'1':'';
+    name.onchange=()=>{s.name=name.value.trim()||s.name;name.value=s.name;keep()};
+    vis.onchange=()=>{s.pub=!!vis.value;share.hidden=!s.pub;code.hidden=true;keep()};
+    open.onclick=()=>{$('ppage').hidden=true;openGraph(s)};
+    share.onclick=()=>{const {pub,...data}=s;code.value=encode({...data,by:me.name||me.id});code.hidden=false;code.select();
+      navigator.clipboard?.writeText(code.value).then(()=>share.textContent='Copied',()=>{})};
+    del.onclick=()=>{if(del.textContent==='Delete'){del.textContent='Confirm delete';return}me.graphs.splice(i,1);keep();listGraphs()};
+    card.append(name,text,vis,open,share,del,code);return card;
+  }):[make('p',{textContent:'No saved graphs yet. Use “Save the graph” in the menu.'})]));
+}
+$('msave').onclick=saveGraph;
+$('mprof').onclick=()=>{stop();tstop();$('menu').hidden=true;$('mbtn').setAttribute('aria-expanded',false);
+  $('pname').value=me.name;$('puid').textContent=me.id;$('ptheme').value=me.theme;$('pcontrast').value=me.contrast;$('pcode').value='';$('perr').textContent='';
+  listGraphs();$('ppage').hidden=false;$('ppage').scrollTop=0;$('pback').focus()};
+$('pback').onclick=()=>$('ppage').hidden=true;
+$('pname').oninput=()=>{me.name=$('pname').value;keep()};
+for(const k of ['theme','contrast'])$('p'+k).onchange=()=>{me[k]=$('p'+k).value;keep();look()};
+$('pload').onclick=()=>{let s;try{s=decode($('pcode').value)}catch(e){$('perr').textContent='That share code is not valid.';return}$('ppage').hidden=true;openGraph(s)};
+keep();look();
+$('undo').onclick=()=>travel(()=>past,()=>future);
+$('redo').onclick=()=>travel(()=>future,()=>past);
+$('keyon').onchange=()=>draw();
+commit();
+</script>
+</body>
+</html>
